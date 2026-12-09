@@ -16,7 +16,8 @@
 #include "bass.h"
 
 #define CH 32u
-#define BASS_G 0.42f                     /* a full bass beside the drones */
+#define BASS_G 1.33f                     /* a full bass beside the drones (CONDUCTOR: 10 dB over FRASIL's 0.42,
+                                          * the user's, 2026-12-09: better turned down than not heard) */
 #define PULSE_RISE 8u                    /* PULSE's strike, its note still sounding: PUNCH and the attack in over so many
                                           * chunks (5.8 ms), not in one (the SMK-37's card #144, admin #676 .. #681: a
                                           * click at every division, the level x1.8 and the filter x2.8 in 0.7 ms on a
@@ -45,6 +46,8 @@ static struct {
     float flt, res, drv;                 /* FILTER, RESONANCE and DRIVE as they glide (~7 ms: an LFO's steps smoothed) */
     float wgt, pch, bit;                 /* WEIGHT, PUNCH and BITE as they glide */
     float pe;                            /* PUNCH's fall: 1 as a note is struck, on down to 0 */
+    float fe;                            /* BASS FILTER's envelope, 0..1 (bass_fenv) */
+    uint8_t fdec;                        /* (its ATTACK done: DECAY to SUSTAIN) */
     uint32_t phw;                        /* WEIGHT's sine's phase */
     float hl, hz;                        /* BITE's band's two states */
     uint8_t set;                         /* (they have a value: from silence, at once) */
@@ -52,6 +55,8 @@ static struct {
     uint8_t rise;                        /* PULSE's strike coming in: its chunk, 1 .. PULSE_RISE (0: none) */
 #endif
 } b = {.note = -1, .mg = 1.0f};
+
+float bass_fenv[4];
 
 /* each model's level, so that they sound about as loud as the sine through FILTER's default */
 static const float MODEL_G[BASS_NMODEL] = {1.0f, 1.1f, 0.62f, 1.0f, 1.6f, 1.0f, 1.1f, 1.15f};
@@ -78,6 +83,10 @@ void bass_reset(void)
     b.vel = b.vel_t = b.oct = b.oct_t = 0.0f;
     b.ph = b.ph2 = b.phs = b.phw = 0;
     b.env = b.lvl = b.prs = b.prs_t = b.s1 = b.s2 = b.flt = b.res = b.drv = 0.0f;
+    b.fe = 0.0f;
+    b.fdec = 0;
+    b.fe = 0.0f;
+    b.fdec = 0;
     b.wgt = b.pch = b.bit = b.pe = b.hl = b.hz = 0.0f;
 }
 #endif
@@ -158,6 +167,7 @@ void bass_on(int note, float vel, const bass_params_t *p)
         b.set = 0;
         b.s1 = b.s2 = b.hl = b.hz = 0.0f;
         b.vel = vel;
+        b.fe = 0.0f;
     }
     b.oct_t = o;
     b.note = (int8_t)note;
@@ -169,6 +179,7 @@ void bass_on(int note, float vel, const bass_params_t *p)
     b.again = 0;
     b.vel_t = vel;
     b.pe = 1.0f;
+    b.fdec = 0;                          /* (BASS FILTER's envelope: from where it is, up again) */
 #if PULSE_RISE
     b.rise = 0;
 #endif
@@ -289,6 +300,7 @@ static void wave(int model, float *s, uint32_t d)
 void bass_render(float *l, float *r, uint32_t n, const bass_params_t *p)
 {
     float kg, ka, la, kd, kr, sus, drv, norm, mix, k, trim, kp, kf, mgs, kpe, c1, c2;
+    float kfa, kfd, fsus, famt;
     const float ch_t = (float)CH * BR_INV_FS * br_tk;   /* a chunk's time (TAPE SPEED's) */
     uint32_t c, i;
     if (b.note < 0)
@@ -305,6 +317,13 @@ void bass_render(float *l, float *r, uint32_t n, const bass_params_t *p)
     kd = 1.0f - fm_expf(-ch_t * 3.0f / (0.01f * fm_powf(1000.0f, p->decay)));
     sus = p->sustain >= 1.0f ? 1.0f : fm_sqrtf(p->sustain);   /* (the gain is the envelope's square: SUSTAIN a level) */
     kpe = fm_expf(-ch_t / 0.05f);
+    {                                    /* BASS FILTER's envelope (bass_fenv): its steps a chunk */
+        float fa = br_clampf(bass_fenv[1], 0.0f, 1.0f), fd = br_clampf(bass_fenv[2], 0.0f, 1.0f);
+        kfa = 1.0f - fm_expf(-ch_t * 3.0f / (0.001f * fm_powf(2000.0f, fa)));
+        kfd = 1.0f - fm_expf(-ch_t * 3.0f / (0.01f * fm_powf(500.0f, fd)));
+        fsus = br_clampf(bass_fenv[3], 0.0f, 1.0f);
+        famt = 6.0f * br_clampf(bass_fenv[0], -1.0f, 1.0f);
+    }
     c1 = 1.0f - fm_expf(-6.2831853f * 3000.0f * BR_INV_FS);
     c2 = 1.0f - fm_expf(-6.2831853f * 700.0f * BR_INV_FS);
     kp = br_k(0.15f);                    /* (a chunk's, at 44.1 kHz) */
@@ -348,6 +367,7 @@ void bass_render(float *l, float *r, uint32_t n, const bass_params_t *p)
 #else
             b.pe = 1.0f;
 #endif
+            b.fdec = 0;
             b.pulses++;
         }
         b.ts += ch_t;
@@ -376,6 +396,13 @@ void bass_render(float *l, float *r, uint32_t n, const bass_params_t *p)
         } else {
             b.env += (sus - b.env) * (sus < 1.0f ? kd : ka);
         }
+        if (!b.gate)                     /* BASS FILTER's envelope: the amp's RELEASE once let go */
+            b.fe += (0.0f - b.fe) * kr;
+        else if (!b.fdec) {
+            b.fe += (1.0f - b.fe) * kfa;
+            b.fdec = b.fe >= 0.95f;
+        } else
+            b.fe += (fsus - b.fe) * kfd;
         b.prs += (b.prs_t - b.prs) * kp;
         b.vel += (b.vel_t - b.vel) * kp;
         b.flt += (p->filter - b.flt) * kf;
@@ -405,7 +432,7 @@ void bass_render(float *l, float *r, uint32_t n, const bass_params_t *p)
         inc = br_clampf(f * BR_INV_FS, 0.0f, 0.45f);
         d = (uint32_t)(int32_t)(inc * 4294967296.0f);
         /* the low-pass: 40 Hz .. 5 kHz, opened up to two octaves by pressure */
-        fc = br_clampf(40.0f * fm_powf(125.0f, b.flt) * fm_exp2f(2.0f * b.prs + 3.5f * b.pch * b.pe) * br_pk, 20.0f, 12000.0f);
+        fc = br_clampf(40.0f * fm_powf(125.0f, b.flt) * fm_exp2f(2.0f * b.prs + 3.5f * b.pch * b.pe + famt * b.fe) * br_pk, 20.0f, 12000.0f);
         g = fm_tanf(3.14159265f * fc * BR_INV_FS);
         a1 = 1.0f / (1.0f + g * (g + k));
         a2 = g * a1;

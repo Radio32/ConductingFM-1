@@ -36,8 +36,14 @@ static void nout_move(void);
 #define GEN_MOVE() nout_move()
 #endif
 #include "controls.h"                   /* (the panel's controls as the screens name them: the FM-1's, the SMK-37's) */
+#if FMC_CONDUCTOR
+#include "chords.h"                     /* (CHORD PADS: the brain's drone notes through the chord's move) */
+#endif
 #include "core.c"                       /* (FRASIL's engine: every setting, the scenes, the brain; its hooks below) */
 #include "pages.c"
+#if FMC_CONDUCTOR
+#include "fmc_glue.h"                   /* CONDUCTOR */
+#endif
 
 /* PERFORM's LIVE (below, after PERFORM over USB): each input the FM-1 gives the engine, told to a page that asks, as it
  * is given, so that a fresh engine fed them in their order sounds as this one. app.c's param_set calls from here on are
@@ -428,6 +434,9 @@ _Static_assert(sizeof(settings_t) == 300u && FRSP_BYTES == offsetof(settings_t, 
                "then the twelve AMOUNTs and SWELL, HEADER, TUNE A4 and MIDI OUT in the padding");
 _Static_assert(sizeof raw >= sizeof(upresets_t) && sizeof raw >= SCN_BYTES && sizeof raw >= BSQ_BYTES && sizeof raw >= DSQ_BYTES && sizeof raw >= sizeof(settings_t) &&
                    sizeof raw >= 8u + NSCENES * FRSH_REC && sizeof raw >= NMS_BYTES, "raw holds the largest");
+#if FMC_CONDUCTOR
+_Static_assert(sizeof raw >= FMC_SC_BYTES, "raw holds a scene object's playlists");
+#endif
 static uint32_t name_bytes(const layout_t *l) { return l->extra >= 3u ? SC_NAME : OLD_NAME; }
 static uint32_t seq_bytes(const layout_t *l) { return l->extra >= 2u && l->extra != 5u ? SC_SEQ : 0u; }
 static uint32_t scn_bytes(const layout_t *l)
@@ -487,6 +496,7 @@ static uint8_t spk_page;                 /* a PERFORM page plays the FM-1's USB 
 
 static int b_held(uint32_t b) { return btn_now >> b & 1u; }
 static void b_used(uint32_t b) { fm.hold_done |= 1u << b; }   /* (its release no tap) */
+static uint32_t oct_acts, oct_mark[2];   /* knobs turned and keys struck, counted; their count at OCT-'s, OCT+'s press */
 
 #if FRS_MIDI_OUT
 /* MIDI, the fifth track (card #164): SELECT one past LEAD. Its keys play nothing here: each goes out over USB (the
@@ -863,6 +873,9 @@ static void mout_all_off(void)           /* every note out let go (an update com
         (void)mout_key_up(k);
     md_all_stop();
     nout_cut(7u);
+#if FMC_CONDUCTOR
+    fmc_t3_all_off();                    /* (CONDUCTOR: T3's notes out too) */
+#endif
     if (mout.bend) {
         mout_put(0xE0u | mout.ch, 0, 64);
         mout.bend = 0;
@@ -1023,9 +1036,9 @@ static void mout_unbyte(uint8_t b, uint8_t head)
 #define MOUT_SEL() (mout.sel != 0)
 #define MD_REC_ON() (md[MD_REC] != 0)   /* (MIDI's sequence recording, card #169) */
 #define MD_SAVE(s) md_save(s)
-static uint32_t kb_ui(void) { return mout.sel ? T_MIDI : st.v[P_KB]; }   /* the track the pages are of (T_MIDI: MIDI's) */
-static int32_t mout_sel_at(void) { return mout.sel ? (int32_t)PD[P_KB].max + 1 : (int32_t)st.v[P_KB]; }   /* SELECT's place */
-#define TRK_COL(t) ((t) == T_MIDI ? NTRK_COL - 1u : (t))   /* its column in TRACK_PAGES */
+static uint32_t kb_ui(void) { return FMC_DRSEL() ? T_DRUMS : mout.sel ? T_MIDI : st.v[P_KB]; }   /* the track the pages are of (T_MIDI: MIDI's) */
+static int32_t mout_sel_at(void) { return FMC_DRSEL() ? (int32_t)PD[P_KB].max + 2 : mout.sel ? (int32_t)PD[P_KB].max + 1 : (int32_t)st.v[P_KB]; }   /* SELECT's place */
+#define TRK_COL(t) (FMC_IS_DRUMS(t) ? NTRK_COL - 1u : (t) == T_MIDI ? NTRK_COL - 1u - FMC_CONDUCTOR : (t))   /* its column in TRACK_PAGES */
 #else
 #define MOUT_SEL() 0
 #define MIX_RET() 0
@@ -1037,6 +1050,14 @@ static int32_t mout_sel_at(void) { return (int32_t)st.v[P_KB]; }
 static int8_t oct_frasil(void) { return fm.octave; }
 static void oct_frasil_set(int8_t o) { fm.octave = o; }
 #define HEAD_BYTE() ((uint8_t)(hdr.dark | (uint32_t)st.v[P_TRANSPORT] << 5))
+#endif
+#if FMC_CONDUCTOR
+static uint8_t fmc_rec_ui(void)          /* the track REC plays into: 2 BASS, 3 MELODY, 4 DRUMS, else 0 */
+{
+    uint32_t u = kb_ui();
+    return (uint8_t)(u == T_DRUMS ? 4u : u == T_MIDI ? 3u : u == 2u ? 2u : 0u);
+}
+
 #endif
 static uint32_t leds_now, midleds_now, glowleds_now, keyleds_now, keymid_now;   /* the lights last set (the tests) */
 static volatile uint8_t oct_soft;        /* OCT- and OCT+ in their blink now (app_tick lights them) */
@@ -1466,7 +1487,30 @@ static int page_off(uint32_t p)          /* a page that waits for its ARP or its
  * only while TAPE is on (skipped, not greyed, when the pages are stepped through) */
 static int page_hidden(uint32_t p)
 {
-    return (PAGES[p].track != T_ANY && PAGES[p].track != kb_ui()) || page_off(p) || p == PG_SAVE || p == PG_SAVEAS;
+    return (PAGES[p].track != T_ANY && PAGES[p].track != kb_ui()) || page_off(p) || p == PG_SAVE || p == PG_SAVEAS
+#if FMC_CONDUCTOR
+           || (!fmc_armed && p >= PG_CN && p <= PG_CNLIB)   /* (FRASIL's own transport: FRASIL's pages alone) */
+           || (fmc_armed && (p == PG_HARMONY || p == PG_KEYS || p == PG_LINK))   /* (the conductor's: the chords its
+                                          * playlist's alone, none of FRASIL's choosing) */
+           || (fmc_armed && p == PG_SON)   /* (step 2: SOUND's four on the drone's own pages) */
+           || (!fmc_armed && p >= PG_TARP && p <= PG_DBUS)   /* (PG_CHARM .. among them: step 4's HARMONY) */   /* (step 3: the tracks' settings and patterns the
+                                          * conductor's) */
+           || (fmc_armed && ((p >= PG_SEQ && p <= PG_SEQ3) || p == PG_BSEQ || p == PG_BSEQ2 || p == PG_BSEQ3
+#if FRS_MIDI_OUT
+                             || p == PG_MSEQ || p == PG_MSEQ2 || p == PG_MSEQ3
+#endif
+                             ))                /* (step 3b: FRASIL's sequences held off; the conductor's patterns) */
+           || (fmc_armed && (p == PG_ARP || p == PG_ARP2 || p == PG_BARP || p == PG_BARP2
+#if FRS_MIDI_OUT
+                             || p == PG_MARP || p == PG_MARP2 || p == PG_MARP3
+#endif
+                             ))                /* (FRASIL's arpeggiators: the conductor's tracks have their notes) */
+           || (fmc_armed && (p == PG_CSEND || p == PG_GENFX || p == PG_DSEQ || p == PG_DSEQ2 || p == PG_DSEQ3 ||
+                             p == PG_CHOEUR2 || p == PG_CHOEUR3 || p == PG_PARTIELS2 || p == PG_SOUFFLE2))
+                                          /* (step 1 of the new plan: CLOUD SEND on DELAY SEND now; GENERATIVE FX and
+                                           * the drone's sequence gone, held off: fmc_tick; a page each drone kind) */
+#endif
+        ;
 }
 
 /* the setting under knob i of page p. KEYS: the selected track's. A first page of ARP or SEQ turned OFF: its ON/OFF alone.
@@ -2052,6 +2096,11 @@ static uint8_t test_rec_anywhere;        /* (their takes set from any page: reca
 #define test_step_moves 0
 #define test_rec_anywhere 0
 #endif
+#if FMC_CONDUCTOR
+#define FMC_SCENE_SAVE(s) (fmc_armed ? fmc_scene_save(s, raw) : 0)   /* (step 5: the scene's whole piece) */
+#else
+#define FMC_SCENE_SAVE(s) 0
+#endif
 /* a slot, as SCENES' MORPH and LOAD have it (eng_scene_go) */
 static void scene_go(uint32_t s)
 {
@@ -2065,6 +2114,12 @@ static void scene_go(uint32_t s)
     md_load(s);                          /* (its MIDI arpeggio and sequence: OBJ_MSEQ's; none, the defaults: card #169) */
     page_back();                         /* (a MIDI page now hidden left for its first, as eng_type_changed's) */
 #endif
+#endif
+#if FMC_CONDUCTOR
+    if (fmc_armed && !st.v[P_LOAD] && fmc_scene_load(s, raw) && !fm.prefs_due)   /* (step 5: its whole piece, the
+                                                                 * playlist as it was stored, kept as the one now,
+                                                                 * OBJ_COND; LOAD SND ONLY: the piece stays) */
+        fm.prefs_due = fmc_changed();
 #endif
     lv_long(FST_SCENE, s);
     lv_lead(1u);                         /* (its LEAD after it, as the scene's: card #152) */
@@ -2319,6 +2374,9 @@ static void prefs_save(void)
         return;
     }
     fm.prefs_due = 0;
+#if FMC_CONDUCTOR
+    fmc_save();                          /* (CONDUCTOR's playlist, if it changed: OBJ_COND) */
+#endif
     if (set.magic != SET_MAGIC) {
         store_all();
 #if FRS_MIDI_OUT
@@ -2372,9 +2430,9 @@ static int scene_write(uint32_t s, const char *name)
     scn.used |= (uint16_t)(1u << s);
     fm.scene = (uint8_t)s;
 #if FRS_LEAD                             /* (and its LEAD, its own object: ldp_save) */
-    if (scenes_save() == 0 && store_all() == 0 && ldp_save(s) == 0 && MD_SAVE(s) == 0) {
+    if (scenes_save() == 0 && store_all() == 0 && ldp_save(s) == 0 && MD_SAVE(s) == 0 && FMC_SCENE_SAVE(s) == 0) {
 #else
-    if (scenes_save() == 0 && store_all() == 0) {
+    if (scenes_save() == 0 && store_all() == 0 && FMC_SCENE_SAVE(s) == 0) {
 #endif
         store_old = 0;
         sound_mark();
@@ -2585,6 +2643,10 @@ static uint32_t track_page(uint32_t p, uint32_t t)
 #if FRS_MIDI_OUT
     if (PAGES[p].button == B_EDIT && t == T_MIDI)
         return PG_MOUT;
+#endif
+#if FMC_CONDUCTOR
+    if (PAGES[p].button == B_EDIT && t == T_DRUMS)
+        return PG_DKIT;
 #endif
 #if FRS_LEAD
     if (PAGES[p].button == B_EDIT && t == 3u)
@@ -3183,7 +3245,11 @@ static void state_load(void)
     }
     plat_speaker(st.v[P_SPEAKER] && !spk_page);
     fm.pick = fm.scene;
+#if FMC_CONDUCTOR
+    fm.page = fmc_armed ? PG_CN : PG_SON;   /* (CONDUCTOR: its page under the logo, the screen after it) */
+#else
     fm.page = PG_SON;
+#endif
 #if FRS_LEAD
     ldp_load(fm.scene);                  /* (LEAD's: the scene's, as last stored; NEW SHARD, none: MOSS) */
 #if FRS_MIDI_OUT
@@ -3197,6 +3263,9 @@ static void state_load(void)
 void app_init(void)
 {
     eng_init(44100.0f);                  /* (the FM-1: 44.1 kHz) */
+#if FMC_CONDUCTOR
+    fmc_init();
+#endif
     eng_keys_touch(1);                   /* (3.0: the keys honour KEYS) */
 #if FRS_MIDI_OUT
     mout_init();
@@ -3208,6 +3277,9 @@ void app_init(void)
                                                               * host's and the web's renders stay as they were) */
 #endif
     state_load();
+#if FMC_CONDUCTOR
+    fmc_tempo_take();                    /* (the playlist's TEMPO over the state's) */
+#endif
     fm.booting = 1;
 }
 
@@ -3327,6 +3399,10 @@ static void eng_setting(int p, int32_t x)   /* SPK/JACK: the output at once; it,
         fm.prefs_due = 2;
     if ((p == P_ANIM || p == P_CLOCK || p == P_SAVER || p == P_TRANSPORT) && !fm.prefs_due)
         fm.prefs_due = 1;
+#if FMC_CONDUCTOR
+    if (p == P_TEMPO && !fm.prefs_due)   /* (TEMPO kept with the playlist: fmc_record) */
+        fm.prefs_due = 1;
+#endif
 }
 
 /* ---------------------------------------------------------------- input --- */
@@ -3985,7 +4061,18 @@ static void track_turn(int32_t d)
     }
 #if FRS_MIDI_OUT
     {                                    /* (MIDI one past LEAD: the engine's P_KB on LEAD's meanwhile) */
-        int32_t at = (mout.sel ? (int32_t)PD[P_KB].max + 1 : (int32_t)st.v[P_KB]) + d;
+        int32_t at = mout_sel_at() + d;
+#if FMC_CONDUCTOR
+        if (fmc_armed && at >= (int32_t)PD[P_KB].max + 2) {   /* (DRUMS, step 6: one past MELODY) */
+            if (st.v[P_KB] != PD[P_KB].max)
+                param_set(P_KB, PD[P_KB].max);
+            mout_select(0);
+            fmc_drsel = 1;
+        } else
+            fmc_drsel = 0;
+        if (fmc_drsel) {
+        } else
+#endif
         if (at > (int32_t)PD[P_KB].max) {
             if (st.v[P_KB] != PD[P_KB].max)
                 param_set(P_KB, PD[P_KB].max);
@@ -4069,6 +4156,7 @@ static void encoders(void)
         if (!d || welcome_knob())        /* (Learn's welcome up: closed, the turn nothing more) */
             continue;
         spk_turned |= 1u << e;           /* (the screen reader says what it turned: speak.c) */
+        oct_acts++;                      /* (OCT- or OCT+ down: a hand, no tap) */
         if (fm.help && e == EN_SELECT) { /* the help up: SELECT turns its pages */
             fm.help_page = (uint8_t)clamp((int32_t)fm.help_page + (d > 0 ? 1 : -1), 0, HELP_PAGES - 1);
             continue;
@@ -4085,6 +4173,37 @@ static void encoders(void)
             page_turn(b, d);
             continue;
         }
+#if FMC_CONDUCTOR
+        if (e == EN_PRESET && fmc_armed && PAGES[fm.page].button == B_HOME && !fm.logo && !b_held(B_OCTDN)) {
+            fmc_preset(d);               /* (step 2: on HOME's pages PRESETS loads the library's progressions) */
+            if (!fm.prefs_due && fmc_changed())
+                fm.prefs_due = 1;
+            continue;
+        }
+        if (e == EN_PRESET && fmc_armed && !fm.logo && FMC_DRSEL()) {   /* (step 6: DRUMS, the library's patterns;
+                                                                         * no sound preset of their own) */
+            fmc_dr_preset(d);
+            if (!fm.prefs_due && fmc_changed())
+                fm.prefs_due = 1;
+            continue;
+        }
+        if (e == EN_ALGO && fmc_armed && !fm.logo && !b_held(B_GLO) && FMC_DRSEL()) {
+            uint32_t ck = CK_DTONE;      /* (step 6: the drums' TONE; their level MIXER's K4 since) */
+            char t[28];
+            fmc_turn(ck, d, accel(e, d));
+            app_say("DRUMS TONE", fmc_k_text(ck, t));
+            if (!fm.prefs_due && fmc_changed())
+                fm.prefs_due = 1;
+            continue;
+        }
+        if (e == EN_PRESET && fmc_armed && !fm.logo && !b_held(B_OCTDN) && (kb_ui() == 2u || kb_ui() == T_MIDI)) {
+            fmc_pat_preset(kb_ui() == 2u ? CN_T_BASS : CN_T_MELODY, d);   /* (step 5: BASS's, MELODY's library
+                                                                          * patterns; OCT- held: the sound's preset) */
+            if (!fm.prefs_due && fmc_changed())
+                fm.prefs_due = 1;
+            continue;
+        }
+#endif
 #if PLAT_SMK37
         if (lfo_pad_held && e >= EN_K1) {    /* an LFO's pad held (the SMK-37's): the setting under it onto that LFO */
             lfo_pad_route(fm.page == PG_SCENES ? NPARAM : page_knob(fm.page, (uint32_t)(e - EN_K1)), lfo_pad_held, d);
@@ -4206,6 +4325,27 @@ static void encoders(void)
                     fm.prefs_due = 1;
                 continue;
             }
+#if FMC_CONDUCTOR
+            if (p >= (int32_t)K_CN0 && p < (int32_t)K_CNN) {   /* CONDUCTOR's pages (app/fmc_glue.h) */
+                if (fm.page == PG_MIXER && b_held(B_OCTDN) && !b_held(B_OCTUP)) {   /* (MIXER's K4, the DRUMS', OCT-
+                                          * held: their PAN, as the others'; OCT- a hand, its step undone) */
+                    if (!(fm.hold_done >> B_OCTDN & 1u)) {
+                        fm.octave = pv.oct;
+                        b_used(B_OCTDN);
+                    }
+                    char t[28];
+                    fmc_turn(CK_DPAN, d, accel(e, d));
+                    app_say("DRUMS PAN", fmc_k_say(CK_DPAN, t));
+                    if (!fm.prefs_due && fmc_changed())
+                        fm.prefs_due = 1;
+                    continue;
+                }
+                fmc_turn((uint32_t)p - K_CN0, d, accel(e, d));
+                if (!fm.prefs_due && fmc_changed())   /* (kept once nothing sounds: prefs_save, fmc_save) */
+                    fm.prefs_due = 1;
+                continue;
+            }
+#endif
             if (p >= NPARAM)                 /* an empty slot */
                 continue;
             if (p == P_TEMPO && ext_bpm())   /* TEMPO (EXT): the MIDI clock's, nothing to turn */
@@ -4296,6 +4436,16 @@ static void track_clear(void)
     static const char *const W[3] = {"DRONE SEQUENCE", "SEQUENCE", "BASS SEQUENCE"};
     uint32_t t = st.v[P_KB] % 3u, i, n = t == 0u ? sizeof dnote : t == 1u ? sizeof seq : sizeof bnote;
     const uint8_t *s = t == 0u ? &dnote[0][0] : t == 1u ? seq : bnote;
+#if FMC_CONDUCTOR
+    if (fmc_armed && (fm.page == PG_CBSEQ || fm.page == PG_CBSEQ2 || fm.page == PG_CMSEQ || fm.page == PG_CMSEQ2)) {
+        int mel = fm.page == PG_CMSEQ || fm.page == PG_CMSEQ2;   /* (step 3b: the conductor's pattern, every step a REST) */
+        app_say(mel ? "MELODY PATTERN" : "BASS PATTERN", fmc_sq_clear(mel ? CN_T_MELODY : CN_T_BASS) ? "CLEARED" : "EMPTY");
+        prefs_later();
+        return;
+    }
+    if (fmc_armed && (fm.page == PG_NOSEQ || fm.page == PG_ASEQ))
+        return;
+#endif
 #if FRS_MIDI_OUT
     if (MOUT_SEL()) {                    /* (MIDI's: card #169) */
         app_say("MIDI SEQUENCE", md_clear() ? "CLEARED" : "EMPTY");
@@ -4320,6 +4470,20 @@ static void rec_tap(void)
 {
     uint32_t layer = st.v[P_KB];         /* (before: RECORD moves the keys, rec_keys) */
     int was = rec_any(), r;
+#if FMC_CONDUCTOR
+    if (fmc_armed && (fm.page == PG_CHARM || fm.page == PG_CHARM2)) {   /* HARMONY's: step recording on, off (step 4) */
+        char t[16] = "SLOT ";
+        fu.rec = (uint8_t)!fu.rec;
+        fmc_int_cat((int32_t)fu.slot + 1, t);
+        app_say(fu.rec ? "STEP RECORD ON" : "STEP RECORD OFF", fu.rec ? t : "");
+        return;
+    }
+    if (fmc_armed) {                     /* the keys into the selected track (fmc_glue.h): OVERDUB, or off */
+        fmc_rui = fmc_rec_ui();
+        fmc_rec_set(1);
+        return;
+    }
+#endif
 #if FRS_MIDI_OUT
     if (MOUT_SEL() && !was) {            /* MIDI: its own sequence's take, OFF, LIVE, STEP (card #169: md_rec_tap), its
                                           * SEQ II shown */
@@ -4356,6 +4520,10 @@ static void play_tap(void)
     static uint32_t twice;               /* when the last tap came while anything played (0: it did not) */
     uint32_t now = plat_ms() | 1u;
     scene_t sc;
+#if FMC_CONDUCTOR
+    if (fmc_armed && fm.page != PG_SCENES && fmc_play())
+        return;
+#endif
     if (fm.page != PG_SCENES && twice && now - twice < PLAY_TWICE_MS) {   /* tapped twice quick while anything plays
                                                                          * (not on SCENES): RELEASE ALL, as held (the
                                                                          * first tap's stop already made) */
@@ -4492,6 +4660,20 @@ static void tap(uint32_t k)              /* a button let go before its hold, alo
                                           * the river */
         if (fm.help)
             fm.help = 0;
+#if FMC_CONDUCTOR
+        else if (fmc_armed && fm.logo) { /* CONDUCTOR: the logo gone, its page; then SECTIONS, LIBRARY, FRASIL's
+                                          * SOUND, MIXER, CLOUD SEND, and CONDUCTOR again */
+            fm.logo = 0;
+            fm.logo_until = 0;
+            fm.page = PG_CN;
+        } else if (fmc_armed && fm.page == PG_CN)
+            fm.page = PG_CN2;
+        else if (fmc_armed && fm.page == PG_CN2)
+            fm.page = PG_CNLIB;
+        else if (fmc_armed && fm.page == PG_CNLIB)   /* (step 2: HOME the conductor's three alone; MIXER on GLO,
+                                          * SOUND gone) */
+            fm.page = PG_CN;
+#endif
         else if (fm.page == PG_SON && fm.logo) {
             fm.logo = 0;
             fm.logo_until = 0;
@@ -4555,8 +4737,14 @@ static void tap(uint32_t k)              /* a button let go before its hold, alo
     case B_REC:
         rec_tap();
         break;
-    case B_OCTDN:
+    case B_OCTDN:                        /* a tap (let go before HOLD_MS, alone): the octave (held longer: nothing) */
     case B_OCTUP:
+        if (plat_ms() - fm.hold_at[k] < HOLD_MS && oct_acts == oct_mark[k == B_OCTUP]) {   /* (nothing turned or
+                                                                                      * played while it was down) */
+            fm.octave = (int8_t)clamp(fm.octave + (k == B_OCTUP ? 1 : -1), -3, 2);
+            fm.oct_at = plat_ms() | 1u;   /* (large a moment, ui.c) */
+            fm.oct_v = fm.octave;
+        }
         break;
 #if PLAT_SMK37
     /* the SMK-37's < and > (above OCTAVE- and OCTAVE+): the page before, after, among its button's (GLINT I, GLINT
@@ -4989,25 +5177,31 @@ static void buttons(uint32_t btn)
             continue;
         if (k == B_OCTDN)
             pv.oct = fm.octave;          /* (to undo, should it be a hand) */
+#if FMC_CONDUCTOR
+        if (k == B_OCTDN && fmc_armed && fu.rec && (fm.page == PG_CHARM || fm.page == PG_CHARM2) &&
+            !(btn >> B_OCTUP & 1u)) {    /* step recording: OCT- skips a slot (the octave as it is) */
+            char t[16] = "SLOT ";
+            b_used(B_OCTDN);
+            fu.slot = (uint8_t)((fu.slot + 1u) % CN_SLOTS);
+            fmc_int_cat((int32_t)fu.slot + 1, t);
+            app_say("SKIPPED", t);
+            continue;
+        }
+#endif
         if (ng.on && (k == B_OCTDN || k == B_OCTUP)) {   /* the grid's pages, the octave as it is */
             grid_page(k == B_OCTUP ? 1 : -1);
             spk_turned |= 1u << EN_K1;   /* (the screen reader says the row it went to, as a turn's) */
-        } else if (k == B_OCTDN || k == B_OCTUP) {   /* at once; both: ANCHOR (the first one's step undone) */
+        } else if (k == B_OCTDN || k == B_OCTUP) {   /* the octave on a tap's release (tap: the user's, 2026-12-08:
+                                                       * none while held, none held long, none as a hand); both:
+                                                       * ANCHOR */
             uint32_t other = k == B_OCTDN ? B_OCTUP : B_OCTDN;
-            if (btn >> other & 1u) {
-                if (!fm.anc_both) {
-                    if (btn_prev >> other & 1u)   /* (it came first: its step undone; both in one pass, none taken) */
-                        fm.octave = fm.oct_was;
-                    fm.oct_at = 0;
-                    b_used(B_OCTDN);
-                    b_used(B_OCTUP);
-                    anchor_press();
-                }
-            } else {
-                fm.oct_was = fm.octave;
-                fm.octave = (int8_t)clamp(fm.octave + (k == B_OCTUP ? 1 : -1), -3, 2);
-                fm.oct_at = plat_ms() | 1u;   /* (large a moment, ui.c; undone as a hand: not shown) */
-                fm.oct_v = fm.octave;
+            fm.oct_was = fm.octave;
+            oct_mark[k == B_OCTUP] = oct_acts;
+            if ((btn >> other & 1u) && !fm.anc_both) {
+                fm.oct_at = 0;
+                b_used(B_OCTDN);
+                b_used(B_OCTUP);
+                anchor_press();
             }
         } else if (k == B_REC && (btn >> B_SAVE & 1u)) {   /* SAVE held, REC: STORE (SCENES' slot, else the scene's) */
             b_used(B_SAVE);
@@ -5022,6 +5216,12 @@ static void buttons(uint32_t btn)
             fm.oct_at = 0;
             b_used(B_OCTDN);
             b_used(B_REC);
+#if FMC_CONDUCTOR
+            if (fmc_armed && PAGES[fm.page].button != B_SEQ && fm.page != PG_CHARM && fm.page != PG_CHARM2) {
+                fmc_rui = fmc_rec_ui();  /* (elsewhere: REC's REPLACE, or off) */
+                fmc_rec_set(2);
+            } else
+#endif
             if (PAGES[fm.page].button == B_SEQ)
                 track_clear();
         } else if (k == B_PLAY && (btn >> B_OCTDN & 1u) && !(btn >> B_OCTUP & 1u)) {   /* OCT- held, PLAY: CUT,
@@ -5452,6 +5652,99 @@ static void keys_outer(void)
 }
 #endif
 
+#if FMC_CONDUCTOR
+/* the keys for the conductor (step 4): 1 when a key is its alone (no note). OCT+ held: CHORD PADS (fmc_pad), OCT+'s step
+ * undone; on HARMONY's pages with step recording on, the chord they hold written once all are up (they sound too) */
+/* the keys in CONDUCTOR (after step 6, the user's): outside REC a key transposes the playlist (its home chord on the
+ * key, as OCT+'s pads), DRUMS' lowest eight their voices; REC (fmc_glue.h) plays into BASS, MELODY, DRUMS, moves ARP.
+ * SAVE, EDIT or SEL held: theirs (SEL: the selected sound, a note) */
+static int fmc_key(uint32_t k, int note, int vel, int down)
+{
+    static uint32_t eaten, held;
+    static uint16_t pcs;
+    static int low;
+    uint32_t bit = 1u << k;
+    if (!down) {
+        if (eaten & bit) {
+            eaten &= ~bit;
+            if (k < 32u && fmc_rk[k].ti >= 0) {   /* (REC's note: its LENGTH, let go) */
+                fmc_rec_key(fmc_rk[k].ti, k, note, 0, 0);
+                if (!fm.prefs_due && fmc_changed())
+                    fm.prefs_due = 1;
+            }
+            return 1;
+        }
+        if (held & bit) {
+            held &= ~bit;
+            if (!held && pcs) {
+                fmc_harm_write(pcs, low);
+                pcs = 0;
+            }
+        }
+        return 0;
+    }
+    if (!fmc_armed)
+        return 0;
+    if (b_held(B_SAVE) || b_held(B_EDIT) || b_held(B_SEL))
+        return 0;
+    if (b_held(B_OCTUP) && !b_held(B_OCTDN)) {
+        if (fm.oct_at) {                 /* (OCT+ a hand: its octave step undone, not shown) */
+            fm.octave = fm.oct_was;
+            fm.oct_at = 0;
+        }
+        b_used(B_OCTUP);
+        fmc_pad(note);
+        eaten |= bit;
+        return 1;
+    }
+    if (FMC_DRSEL()) {                   /* (step 6: DRUMS selected: the lowest eight keys its voices, BD .. CYM; the
+                                          * rest nothing); on a page with VOICE (the drums' four) the key picks it
+                                          * too, said when it changes (the user's, 2026-12-09) */
+        if (k < DR_VOICES) {
+            drums_hit((int)k, FMC_LREC() && vel >= 100);
+            if (FMC_LREC()) {            /* (REC: into the grid, playing) */
+                fmc_rui = 4u;
+                fmc_rec_drum(k, vel);
+                if (!fm.prefs_due && fmc_changed())
+                    fm.prefs_due = 1;
+            }
+            if (fm.page >= PG_DKIT && fm.page <= PG_DSQ && fu.dv != k) {
+                fu.dv = (uint8_t)k;
+                app_say("VOICE", FMC_DRV_SAY[k]);
+            }
+        }
+        eaten |= bit;
+        return 1;
+    }
+    if (fu.rec && (fm.page == PG_CHARM || fm.page == PG_CHARM2)) {
+        if (!held || note < low)
+            low = note;
+        held |= bit;
+        pcs |= (uint16_t)(1u << (note % 12));
+        return 0;
+    }
+    if (FMC_LREC()) {
+        uint32_t u = kb_ui();
+        if (u == 2u || u == T_MIDI) {    /* BASS, MELODY: into the pattern */
+            fmc_rui = fmc_rec_ui();
+            fmc_rec_key(u == 2u ? CN_T_BASS : CN_T_MELODY, k, note, vel, 1);
+            if (!fm.prefs_due && fmc_changed())
+                fm.prefs_due = 1;
+            eaten |= bit;
+            return 1;
+        }
+        if (u == 1u) {                   /* ARP: moved in the key, live */
+            cn_arp_target(note);
+            eaten |= bit;
+            return 1;
+        }
+    }
+    fmc_pad(note);                       /* (the playlist transposed: DRONE, or no REC) */
+    eaten |= bit;
+    return 1;
+}
+#endif
+
 static void keys_scan(void)
 {
     uint32_t keys, k;
@@ -5468,9 +5761,18 @@ static void keys_scan(void)
             uint32_t vel = touch_vel(k);
 #endif
             kn_down(k + KN_LOW, 53 + (int)k + 12 * fm.octave, vel);
+            oct_acts++;
+#if FMC_CONDUCTOR
+            if (fmc_key(k, 53 + (int)k + 12 * fm.octave, (int)vel, 1))
+                continue;
+#endif
             key_down(k, vel);
         } else if (!(keys & bit) && (keys_prev & bit)) {
             kn_up(k + KN_LOW);
+#if FMC_CONDUCTOR
+            if (fmc_key(k, 53 + (int)k + 12 * fm.octave, 0, 0))
+                continue;
+#endif
             key_let_go(k);
         } else if (keys & bit) {
             uint8_t p = touch_pressure(k);
@@ -5602,12 +5904,14 @@ static void input(void)
     keys_outer();
     smk_wheels();
 #endif
-    eng_steps();                         /* (the engine's millisecond, around the MIDI) */
+    eng_steps();                         /* (the engine's millisecond, around the MIDI; the conductor's steps in it) */
 #if LD_CH_PAGE
     ldch_chord_sync();                   /* (the LEAD's KEYS on CHORD: its MIDI notes' chords, card #228) */
 #endif
     midi_in();
 #if FRS_MIDI_OUT
+    if (FMC_DRSEL() && (st.v[P_KB] != PD[P_KB].max || !fmc_armed || mout.sel))   /* (DRUMS let go as MIDI is) */
+        fmc_drsel = 0;
     if (mout.sel && st.v[P_KB] != PD[P_KB].max)   /* (the track changed elsewhere, a take begun: MIDI let go, FRASIL's
                                                    * octave back) */
         mout_select(0);
@@ -5726,6 +6030,12 @@ static void input(void)
         mb &= ~(1u << B_ARP);
         gb |= 1u << B_ARP;
     }
+#if FMC_CONDUCTOR
+    if (FMC_LREC()) {                    /* (REC's: OVERDUB lit, REPLACE blinking on the beat) */
+        if (fmc_lrec == 1u || (uint32_t)grid.tick % 24u < 12u)
+            lb |= 1u << B_REC;
+    } else
+#endif
     if (!rec_any())
         gb |= 1u << B_REC;
     else if (cnt.run) {                  /* COUNT-IN: the first quarter of each of its four beats */
@@ -6768,7 +7078,11 @@ static void learn_apply(void)            /* NEW SHARD, then the pairs */
     nm.on = 0;                           /* (a name, the grid, the help, the logo: gone; a pop-up stays, SEL's) */
     ng.on = ng.due = 0;
     fm.edit_map = fm.help = fm.logo = 0;
+#if FMC_CONDUCTOR
+    fm.page = fmc_armed ? PG_CN : PG_SON;
+#else
     fm.page = PG_SON;
+#endif
     param_set(P_MORPH, 0);               /* (CUT, SND+NOTES: the scene whole, at once; told to LIVE as set) */
     param_set(P_LOAD, 0);
     scene_go(SC_NEW);
@@ -6971,7 +7285,11 @@ int app_backup_playing(void)
     for (k = 0; k < SC_BSEQ; k++)
         bnotes += (bnote[k] & 127u) != SQ_REST && (bnote[k] & 127u) != SQ_TIE;
     return lit[0] | lit[1] | lit[2] | lit[3] || bass_note >= 0 || arp.n || barp.n || (sq.run && notes) ||
-           (bq.run && bnotes) || (dq.run && dseq_has_notes()) || keys_prev || midi;
+           (bq.run && bnotes) || (dq.run && dseq_has_notes()) || keys_prev || midi
+#if FMC_CONDUCTOR
+           || cn_playing()               /* (the conductor: STOP first) */
+#endif
+        ;
 }
 
 /* a backup starts, nothing playing: a record the store still has in an earlier layout saved in this one (as boot made
@@ -7010,6 +7328,14 @@ void app_backup_restored(void)
     bseq_stop();
     dseq_stop();
     state_load();
+#if FMC_CONDUCTOR
+    if (!fmc_restore()) {                /* (a backup without the playlist, an earlier CONDUCTOR's: the one here written
+                                          * back, as the player's presets are) */
+        fmc_saved = 0;
+        fm.prefs_due = 1;
+    }
+    fmc_tempo_take();
+#endif
     buttons_spent();
 }
 
@@ -7121,6 +7447,10 @@ int app_expect(const char *what, int *got)
     glint_view_t s[GLINT_NV];
     uint32_t i;
     int n = 0, g = 0, sp = 0;
+#if FMC_CONDUCTOR
+    if (fmc_expect(what, got))
+        return 1;
+#endif
     frasil_view(v);
     frasil_glint_view(s);
     for (i = 0; i < FR_NV; i++) {
@@ -9167,6 +9497,27 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         return 1;
     }
 #endif
+#if FMC_CONDUCTOR
+    if (!strcmp(cmd, "fmcplain")) {      /* fmcplain: the playlist Cm11 | Ebm11, 2 bars each, C minor (the start before
+                                          * Soul Ballad: the conductor's tests edit the empty slots after it) */
+        cn_project_default(&fmc_proj);
+        cn_load_progression(&fmc_proj, "Cm11 | Ebm11", 2);
+        fmc_proj.key = 0;
+        fmc_proj.mode = 5;
+        fu.slot = fu.sec = 0;
+        fu.lib = 0;                      /* (LIBRARY on its first, as it was) */
+        param_set(P_TEMPO, 90);          /* (120 BPM, FRASIL's) */
+        if (cn_current())
+            cn_refresh(cn_current()->slot);
+        return 1;
+    }
+    if (!strcmp(cmd, "fmc")) {           /* fmc 0|1: the conductor's hold on PLAY off (FRASIL's PLAY, its own tests) or on */
+        if (!atoi(a) && cn_playing())
+            fmc_play();
+        fmc_armed = (uint8_t)(atoi(a) != 0);
+        return 1;
+    }
+#endif
     if (!strcmp(cmd, "testscene")) {     /* testscene: the tests' own scene (test_scene), as if slot 01 were it */
         test_scene();
         return 1;
@@ -9483,6 +9834,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "setp")) {          /* setp P V: setting P set to V, as a knob or a PERFORM page's SET sets it
                                           * (RECORD has no knob: REC's own tests tap it) */
+        if (atoi(a) < 0 || atoi(a) >= (int)NPARAM) {   /* CONDUCTOR: no such setting in this build (a script's
+                                                     * numbers from another, LEAD's: refused, not read past the table) */
+            printf("FAIL setp %s: %u settings in this build\n", a, (unsigned)NPARAM);
+            return 1;
+        }
         param_set(atoi(a), atoi(b));
         return 1;
     }
@@ -9531,6 +9887,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "gopage")) {        /* gopage N: page N on the screen at once (what these tests are about comes after;
                                           * the buttons' own way there: "the pages" in basic.txt) */
+        if (atoi(a) < 0 || atoi(a) >= (int)NPAGES) {   /* CONDUCTOR: no such page in this build (a script's
+                                                     * numbers from another, LEAD's: refused, not read past PAGES) */
+            printf("FAIL gopage %s: %u pages in this build\n", a, (unsigned)NPAGES);
+            return 1;
+        }
         if (atoi(a) == PG_SCENES) {
             fm.prev_page = fm.page;
             fm.pick = fm.scene;

@@ -6,7 +6,7 @@
 #pragma once
 #include <stdint.h>
 #include "plat.h"
-#define APP_NAME "FRASIL"
+#define APP_NAME "CONDUCTOR"              /* CONDUCTOR (FRASIL's: "FRASIL") */
 #define APP_SPLASH_RGB RGB(150, 190, 220)
 #define APP_PALETTE 2                    /* CYAN: the screen's steps (gfx.c PALETTES) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
@@ -14,10 +14,14 @@
 #define APP_SMK_MASTER_APP               /* the SMK-37: MASTER the app's (app.c k8_master: K8, plat_enc_free; never saved),
                                           * K5 PRESETS; fader 4 MIXER's LEAD (Styves) */
 #define APP_SMK_PAD_ANSWERS              /* the SMK-37: pads 1, 2 CANCEL, OK (app.c pad_taps; base's restore question too) */
-#define FRS_LEAD 1                       /* LEAD, the fourth track (card #144; engine/dsp/lead.h): the FM-1's and the
+#define FRS_LEAD 0                       /* CONDUCTOR: off (the FM-1's RAM and pool); FRASIL: LEAD, the fourth track (card #144; engine/dsp/lead.h): the FM-1's and the
                                           * SMK-37's (Styves, admin #741: the SMK-37's features on the FM-1 but its
                                           * pads' and controls'); the o2 units' too (fm1.toml o2_cflags), before any
                                           * engine header */
+#define FMC_CONDUCTOR 1                  /* CONDUCTOR (app/fmc_glue.h): the conductor, the pad, T1 .. T3 */
+#if FMC_CONDUCTOR
+#define FRS_CHORDS 1                     /* (CHORD PADS: the pad's moves, engine/chords.c) */
+#endif
 #define FRS_MIDI_OUT 1                   /* MIDI, the fifth track (card #164: app.c mout): the keys out over USB (the
                                           * SMK-37's MIDI OUT jack too), FRASIL playing on; the app's alone, the engine,
                                           * the schema and the scenes as they were */
@@ -65,10 +69,11 @@ void app_midi_raw(uint32_t pkt);
                                           * (app.c batt): a first guess (a divider in two halves, the converter's 3.3 V)
                                           * until an FM-1 full on USB says (Perform's BATTERY, its raw reading:
                                           * design/perform/scripts/fm1_listen.py) */
-#define APP_TAGLINE "DRONE TEXTURES FROZEN IN MOTION"
-#define APP_AUTHOR "by Styves Goupil"
-#define APP_SITE "frasilsynth.com"               /* the logo's screen, up in the sky */
-#define APP_SITE_NOTE "SCENES MANAGER & EDITOR"
+/* the logo's screen: the logo alone (ui.c logo_scene); these, the screen reader's words for it (speak.c sp_logo) */
+#define APP_TAGLINE "A CHORD CONDUCTOR FOR THE FM-1"
+#define APP_AUTHOR "by Radio 32"             /* (as the logo says) */
+#define APP_SITE ""                           /* (FRASIL's site: none here; FRASIL credited in LICENSING.md) */
+#define APP_SITE_NOTE ""
 /* the store: the app's objects and the panel calibration (the platform's), and their flash offsets. The scenes'
  * bass sequences apart (OBJ_BSEQ: the sixteen scenes no longer fit one object), in the free pair under the scenes; their
  * drone sequences (3.0) apart again (OBJ_DSEQ), in the free pair under that one; the player's presets (OBJ_UPRE, 3.0) in
@@ -80,8 +85,10 @@ void app_midi_raw(uint32_t pkt);
  * at PLAT_GLOB: the FM-1's 0xFC000, the SMK-37's 0xEB000 (card #111: its map's), the rest the same on both */
 /* each scene's MIDI arpeggio and sequence (card #169: app/mseq.c md_*) in the next pair under the LEAD's (0xCE000, inside
  * the data area on both boards) */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SCENES, OBJ_BSEQ, OBJ_DSEQ, OBJ_UPRE, OBJ_NAMES, OBJ_LEAD, OBJ_MSEQ, OBJ_NOBJ };
-#define APP_STORE_MAP {PLAT_GLOB, 0xDC000u, 0xDA000u, 0xD8000u, 0xD6000u, 0xD4000u, 0xD2000u, 0xD0000u, 0xCE000u}
+/* CONDUCTOR's playlist (app/fmc_glue.h fmc_save, fmc_restore) in the next pair under MIDI's (0xCC000: inside the data area
+ * on both boards); each scene's playlist (step 5: fmc_scene_save, eight scenes an object) in the two pairs under it */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SCENES, OBJ_BSEQ, OBJ_DSEQ, OBJ_UPRE, OBJ_NAMES, OBJ_LEAD, OBJ_MSEQ, OBJ_COND, OBJ_CSCN0, OBJ_CSCN1, OBJ_NOBJ };
+#define APP_STORE_MAP {PLAT_GLOB, 0xDC000u, 0xDA000u, 0xD8000u, 0xD6000u, 0xD4000u, 0xD2000u, 0xD0000u, 0xCE000u, 0xCC000u, 0xCA000u, 0xC8000u}
 /* backup and restore over USB (fm1.toml backup = true: device/backup.c): the settings and the scenes (their bass
  * sequences and their drone sequences too), never the panel's calibration (the unit's). The version stays 1 when a
  * record's layout changes: each object carries its own magic, and a restore reloads it as a boot does (an earlier
@@ -89,7 +96,7 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_SCENES, OBJ_BSEQ, OBJ_DSEQ, OBJ_UPRE, OBJ_NA
  * the player's presets stay as they are, app_backup_restored writes them back; without OBJ_NAMES: every name its first
  * sixteen characters, as that FRASIL had them, the AMOUNTs +100 %, SWELL 0; 3.0.1's OBJ_NAMES, FRNM: the AMOUNTs, SWELL so). An earlier FRASIL refuses a backup with more objects than it has (3.0:
  * this one's, OBJ_NAMES in it) */
-#define APP_BACKUP_OBJS {OBJ_SETTINGS, OBJ_SCENES, OBJ_BSEQ, OBJ_DSEQ, OBJ_UPRE, OBJ_NAMES, OBJ_LEAD, OBJ_MSEQ}   /* (OBJ_MSEQ:
+#define APP_BACKUP_OBJS {OBJ_SETTINGS, OBJ_SCENES, OBJ_BSEQ, OBJ_DSEQ, OBJ_UPRE, OBJ_NAMES, OBJ_LEAD, OBJ_MSEQ, OBJ_COND, OBJ_CSCN0, OBJ_CSCN1}   /* (OBJ_MSEQ:
                                           * each scene's MIDI arpeggio and sequence, card #169; a backup without it: none,
                                           * every scene's MIDI its defaults; the River's model passes it on as given;
                                           * OBJ_LEAD:

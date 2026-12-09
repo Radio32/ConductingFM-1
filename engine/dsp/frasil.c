@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include "dsp.h"
 #include "frasil.h"
+#include "drums.h"
 
 #define NV FR_NV
 #define NP 8
@@ -1252,6 +1253,9 @@ static void render_part(float *ol, float *or_, uint32_t n)
 static float bsl[MAXN], bsr[MAXN];       /* the bass, apart: its own level and duck */
 static float bs_send, bs_lpl, bs_lpr;    /* its share of the cloud: where its gain is, and what is under the pole */
 static float mxl[32], mxr[32];           /* a chunk of the mix on its way out (frasil_render's stages) */
+static float dr_meter;                   /* (CONDUCTOR's DRUMS', as the others': MIXER's K4) */
+static float drl[MAXN] BR_POOL, drr[MAXN] BR_POOL;   /* a chunk of CONDUCTOR's DRUMS (drums.c): a fifth group, on the effects' buses
+                                          * as TRACKS says (bit 8), no pump, no pan, no cloud */
 static volatile float pump_sync_ph, pump_sync_inc;   /* frasil_pump: the beat as the main loop has it */
 static volatile uint32_t pump_seq;
 static uint32_t pump_seen;
@@ -2556,6 +2560,7 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
     while (off < n) {
         uint32_t m = n - off > MAXN ? MAXN : n - off, i, c;
         float wd, ww, dk, dmake, dg, ka, kr, pk[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float pkdr = 0.0f;               /* (the DRUMS' peak, its two sides summed) */
 #if FRS_LEAD
         float pkl = 0.0f;                /* (the LEAD's peak, its two sides summed) */
 #endif
@@ -2748,6 +2753,32 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                 rinr[i] += cir[off + i];
             }
 #endif
+        {                                /* CONDUCTOR: the STEREO DELAY's input, the drone's share its SPACE (a send,
+                                          * as GLINT's and the bass's; the reverb had all of it, SPACE its dry/wet) */
+            float dk = 1.0f - P.mix;
+            if (dk > 0.0f)
+                for (i = 0; i < m; i++) {
+                    rinl[i] -= mixl[i] * dk;
+                    rinr[i] -= mixr[i] * dk;
+                }
+        }
+        {                                /* CONDUCTOR's DRUMS (drums.c), the block's: a fifth group, on the effects'
+                                          * buses as TRACKS says (below), SEND's share into the STEREO DELAY here; no
+                                          * pump. SINK, MASTER EQ, MASTERING and the limit after, as for all */
+            float sd = drums_p.send * drums_p.send, a;
+            for (i = 0; i < m; i++)
+                drl[i] = drr[i] = 0.0f;
+            drums_render(drl, drr, m);
+            for (i = 0; i < m; i++) {
+                a = fm_fabsf(drl[i]) + fm_fabsf(drr[i]);
+                pkdr = a > pkdr ? a : pkdr;
+            }
+            if (sd > 0.0f)
+                for (i = 0; i < m; i++) {
+                    rinl[i] += drl[i] * sd;
+                    rinr[i] += drr[i] * sd;
+                }
+        }
         nuage_process(rinl, rinr, wetl, wetr, m);
 #ifndef __PI32V2__
         if (clr)                         /* CLEAR: its return out to silence over the render, emptied after it */
@@ -2758,8 +2789,9 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
             }
 #endif
         prof(FR_PROF_MIX);
-        wd = fm_cosf(P.mix * 1.5707963f);
-        ww = fm_sinf(P.mix * 1.5707963f) * 1.2f * P.mx_cloud;
+        wd = 1.0f;                       /* CONDUCTOR: the dry whole, the delay's return at its LEVEL (the reverb's
+                                          * equal-power SPACE before) */
+        ww = 0.9f * P.mx_cloud;
         dg = (gain - gain_now) * (1.0f / (float)m);
         /* PUMP: the beat's phase, following the main loop's (a nudge, or a jump when far) */
         if (pump_seen != pump_seq) {
@@ -2790,9 +2822,10 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
             int tk, tq;                  /* the medium on: TAPE (tp_step), or another (VINYL, AM, PHONE: md_chunk, their
                                           * stage) */
             float tg = 1.0f, tb = 0.0f, tcb = 0.0f, itg = 1.0f, ta = 1.0f, hs = 0.0f, gl4[4], gr4[4];
-            float wx[4], wy[4], wz[4];        /* the groups (the drones, the cloud's return, GLINT, BASS) in X, Y, Z */
+            float wx[5], wy[5], wz[5];        /* the groups (the drones, the cloud's return, GLINT, BASS, DRUMS) in X, Y, Z */
             uint32_t j;
-            int fb = f->pre ? 0 : f->bits, hp = f->type == 2, fx_all, hx = 0, hy = 0, hz = 0, pan_on = 0;
+            int fb = f->pre ? f->bits & 8 : f->bits, hp = f->type == 2, fx_all, hx = 0, hy = 0, hz = 0, pan_on = 0;   /* (the
+                                          * DRUMS here before the cloud too: none of them in it) */
             uint32_t e = c + 32u > m ? m : c + 32u;
             pump_ph += pump_inc * (float)(e - c);
             pump_ph -= fm_floorf(pump_ph);
@@ -2849,16 +2882,18 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
             dtm = (tp_mix - tm0) / (float)(e - c);
             dem = (eq_mix - em0) / (float)(e - c);
             {                            /* each group's bus (the cloud's return the drones', unless before the cloud) */
-                int fg[4], tgp[4];
+                int fg[5], tgp[5];
                 fg[0] = fg[1] = fb & 1;
                 fg[2] = fb >> 1 & 1;
                 fg[3] = fb >> 2 & 1;
+                fg[4] = fb >> 3 & 1;
                 tgp[0] = tp_bits & 1;
                 tgp[1] = tp_pre_on ? 0 : tp_bits & 1;
                 tgp[2] = tp_bits >> 1 & 1;
                 tgp[3] = tp_bits >> 2 & 1;
+                tgp[4] = tp_bits >> 3 & 1;
                 fx_all = (fb | tp_bits) != 0;
-                for (j = 0; j < 4u; j++) {
+                for (j = 0; j < 5u; j++) {
                     wx[j] = (float)(fg[j] & tgp[j]);
                     wy[j] = (float)(fg[j] & (tgp[j] ^ 1));
                     wz[j] = (float)((fg[j] ^ 1) & tgp[j]);
@@ -2995,8 +3030,8 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                             bl2 *= gl4[2];
                             br2 *= gr4[2];
                         }
-                        mxl[i - c] = dl + wl + gl_ + bl2;
-                        mxr[i - c] = dr + wr + gr_ + br2;
+                        mxl[i - c] = dl + wl + gl_ + bl2 + drl[i];
+                        mxr[i - c] = dr + wr + gr_ + br2 + drr[i];
                         if (!(i & 3u)) { /* the meters: one sample in four is enough for the screen */
                             a = fm_fabsf(dl) + fm_fabsf(dr);
                             pk[0] = a > pk[0] ? a : pk[0];
@@ -3036,8 +3071,8 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                         td0 += ddt;
                         dp0 += ddp;
                         if (fx_all) {        /* (each on every track, or off: one bus) */
-                            l = dl + wl + gl_ + bl2;
-                            r = dr + wr + gr_ + br2;
+                            l = dl + wl + gl_ + bl2 + drl[i];
+                            r = dr + wr + gr_ + br2 + drr[i];
                             if (fb) {
                                 l += (svf(l, &fa1, &fa2, fc1, fc2, fc3, fk, hp) - l) * fm0;
                                 r += (svf(r, &ga1, &ga2, fc1, fc2, fc3, fk, hp) - r) * fm0;
@@ -3051,13 +3086,14 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                             }
                         } else {             /* the groups to their buses, the filters on X and Y, the tape on
                                               * fA(X) + Z, W the rest */
-                            float xl = wx[0] * dl + wx[1] * wl + wx[2] * gl_ + wx[3] * bl2;
-                            float xr = wx[0] * dr + wx[1] * wr + wx[2] * gr_ + wx[3] * br2;
-                            float yl = wy[0] * dl + wy[1] * wl + wy[2] * gl_ + wy[3] * bl2;
-                            float yr = wy[0] * dr + wy[1] * wr + wy[2] * gr_ + wy[3] * br2;
-                            float zl = wz[0] * dl + wz[1] * wl + wz[2] * gl_ + wz[3] * bl2;
-                            float zr = wz[0] * dr + wz[1] * wr + wz[2] * gr_ + wz[3] * br2;
-                            float wl_ = dl + wl + gl_ + bl2 - xl - yl - zl, wr_ = dr + wr + gr_ + br2 - xr - yr - zr;
+                            float ml = drl[i], mr = drr[i];
+                            float xl = wx[0] * dl + wx[1] * wl + wx[2] * gl_ + wx[3] * bl2 + wx[4] * ml;
+                            float xr = wx[0] * dr + wx[1] * wr + wx[2] * gr_ + wx[3] * br2 + wx[4] * mr;
+                            float yl = wy[0] * dl + wy[1] * wl + wy[2] * gl_ + wy[3] * bl2 + wy[4] * ml;
+                            float yr = wy[0] * dr + wy[1] * wr + wy[2] * gr_ + wy[3] * br2 + wy[4] * mr;
+                            float zl = wz[0] * dl + wz[1] * wl + wz[2] * gl_ + wz[3] * bl2 + wz[4] * ml;
+                            float zr = wz[0] * dr + wz[1] * wr + wz[2] * gr_ + wz[3] * br2 + wz[4] * mr;
+                            float wl_ = dl + wl + gl_ + bl2 + ml - xl - yl - zl, wr_ = dr + wr + gr_ + br2 + mr - xr - yr - zr;
                             if (hx) {
                                 xl += (svf(xl, &fa1, &fa2, fc1, fc2, fc3, fk, hp) - xl) * fm0;
                                 xr += (svf(xr, &ga1, &ga2, fc1, fc2, fc3, fk, hp) - xr) * fm0;
@@ -3219,6 +3255,8 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
         pk[3] *= 0.5f;
         for (i = 0; i < 4u; i++)
             meter[i] = pk[i] > meter[i] * md ? pk[i] : meter[i] * md;
+        pkdr *= 0.5f;
+        dr_meter = pkdr > dr_meter * md ? pkdr : dr_meter * md;
 #if FRS_LEAD
         pkl *= 0.5f * 0.70710678f;       /* (as it is mixed, the stereo ones' way) */
         ld_meter = pkl > ld_meter * md ? pkl : ld_meter * md;
@@ -3374,6 +3412,7 @@ void frasil_reset(void)
     sk_l1 = sk_l2 = sk_r1 = sk_r2 = 0.0f;
     for (i = 0; i < 4u; i++)
         meter[i] = 0.0f;
+    dr_meter = 0.0f;
 #if FRS_LEAD
     ld_meter = 0.0f;
     ld_on = 0;
@@ -3506,6 +3545,7 @@ void frasil_bass_view(bass_view_t *v) { bass_view(v); }
 void frasil_lead_view(lead_view_t *v) { lead_view(v); }
 float frasil_lead_meter(void) { return ld_meter > 1.0f ? 1.0f : ld_meter; }
 #endif
+float frasil_drums_meter(void) { return dr_meter > 1.0f ? 1.0f : dr_meter; }
 void frasil_meters(float m[4])
 {
     uint32_t i;

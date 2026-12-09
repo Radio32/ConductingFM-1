@@ -39,7 +39,7 @@ static void *ui(void *arg)
             for (p = 0; p < 64u; p++)   /* (the effects' curves, for a screen) */
                 db += frs_fx_response(fx, (int)(p & 1u), 20.0f * (float)(p + 1u) * 300.0f / 64.0f, 48000.0f);
         for (p = 0; p <= frs_lfo_targets(); p++)
-            db += (float)frs_lfo_target(p) + (float)frs_tracks_bits(p % 7u);
+            db += (float)frs_lfo_target(p) + (float)frs_tracks_bits(p % 10u);
         db += (float)frs_version()[0];
         reads++;
     }

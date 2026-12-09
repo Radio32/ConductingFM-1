@@ -618,6 +618,7 @@ static int bseq_keys(void) { return bseq_owns() && (st.v[P_BQ_REC] || !step_hand
 
 /* -------------------------------------------------------------- engine --- */
 static float delay_s_now = 0.25f;        /* GLINT's delay time from the tempo (delay_sync) */
+static float rv_delay_s = 0.375f;        /* the STEREO DELAY's (CLOUD's place), the same way */
 #if FRS_LEAD
 static float ld_delay_s = 0.25f;         /* LEAD's, the same way (card #144) */
 #endif
@@ -657,6 +658,7 @@ static void engine_push(void)
     }
     b.a4_l2 = a4_l2;
     b.glint.delay_s = delay_s_now;
+    b.rev.time_s = rv_delay_s;
     b.a_line = (st.ashape & ASH_DRONE) != 0;   /* (ATTACK SHAPE's LINEs, card #122) */
     b.glint.line = (st.ashape & ASH_GLINT) != 0;
     b.bass.line = (st.ashape & ASH_BASS) != 0;
@@ -2564,8 +2566,12 @@ static void param_set(int p, int32_t x)
     }
     if (p == P_FREEZE)
         st.engine_dirty = 1;
-    if (p == P_SPEAKER || p == P_ANIM || p == P_CLOCK || p == P_SAVER || p == P_TRANSPORT)   /* (the runner's: SPK/JACK's
+    if (p == P_SPEAKER || p == P_ANIM || p == P_CLOCK || p == P_SAVER || p == P_TRANSPORT   /* (the runner's: SPK/JACK's
                                                                           * output, kept with its settings) */
+#if FMC_CONDUCTOR
+        || p == P_TEMPO                  /* (CONDUCTOR: TEMPO kept with the playlist) */
+#endif
+        )
         eng_setting(p, x);
     if (p == P_CLOCK && x)               /* INTERNAL: TEMPO's grid at once, a clock coming in let go */
         grid.clk_at = eng_ms() - 60000u;
@@ -3786,6 +3792,17 @@ static void delay_sync(void)
     if (fm_fabsf(s - delay_s_now) > delay_s_now * 0.003f) {
         delay_s_now = s;
         st.engine_dirty = 1;
+    }
+    {                                    /* the STEREO DELAY's TIME (CLOUD's SIZE before): an LFO on it a division at a
+                                          * time (the delay glides there) */
+        int32_t t = (int32_t)((float)(st.v[P_TAILLE] % 12u) + mod_of(P_TAILLE) + 0.5f);
+        float r = (float)GD_TICKS[clamp(t, 0, 11)] * 2.5f / bpm;
+        while (r > NUAGE_TIME_MAX)
+            r *= 0.5f;
+        if (fm_fabsf(r - rv_delay_s) > rv_delay_s * 0.003f) {
+            rv_delay_s = r;
+            st.engine_dirty = 1;
+        }
     }
 #if FRS_LEAD
     {                                    /* LEAD's (card #144): GLINT's TIME, its own; an LFO on it a division at a time
@@ -6772,6 +6789,7 @@ static void eng_reset(void)
     rec_counts = 0;
     metro_free = 0;
     delay_s_now = 0.25f;
+    rv_delay_s = 0.375f;
 #if FRS_LEAD
     ld_delay_s = 0.25f;
     memset(&ldk, 0, sizeof ldk);         /* (its keys and the LEAD as saved: an engine opened again, as a first one) */
@@ -6887,6 +6905,12 @@ static void tape_run(void)              /* TAPE SPEED: some 120 ms a time consta
     tape_tk = clocked || tape_l2 == 0.0f ? 1.0f : fm_exp2f(tape_l2);
 }
 
+#if FMC_CONDUCTOR
+static void fmc_tick(void);              /* (app/fmc_glue.h: the conductor's steps, its chord in before GLINT steps) */
+#define FMC_STEP() fmc_tick()
+#else
+#define FMC_STEP() ((void)0)
+#endif
 static void eng_steps(void)
 {
     tape_run();
@@ -6901,17 +6925,21 @@ static void eng_steps(void)
     if (lk.on && !lk.follow) {           /* TRACKS LINK on the drone: its sequence's step first, the tracks linked struck
                                           * on its note in the same millisecond */
         arp_run(AR_GRID);
+        FMC_STEP();
         dseq_run();
         arp_run(AR_GLINT | AR_BASS);
         bseq_run();
     } else if (lk.on) {                  /* on the bass: its arpeggio's, its sequence's first */
         arp_run(AR_GRID);
+        FMC_STEP();
         arp_run(AR_BASS);
         bseq_run();
         arp_run(AR_GLINT);
         dseq_run();
     } else {
-        arp_run(AR_ALL);
+        arp_run(AR_GRID);                /* (as AR_ALL: the grid, then GLINT and the bass) */
+        FMC_STEP();
+        arp_run(AR_GLINT | AR_BASS);
         bseq_run();
         dseq_run();
     }

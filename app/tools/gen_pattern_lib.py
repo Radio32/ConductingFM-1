@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Kolbjørn Lyslo
+"""CONDUCTOR's BASS and MELODY libraries (step 5): Conducting-Performer phrase libraries (PLIB version 6, role 1 BASS,
+role 2 MELODY) as C tables of 16-step patterns for the FM-1, which has no SD card. At most 16 phrases each (the review's
+limit): two one-bar phrases from each style, in the library's order, until 16. The build runs it (fm1.toml gen).
+
+    python3 gen_pattern_lib.py assets/BASS.LIB assets/MELODY.LIB build/gen/pattern_lib.h
+
+A phrase's notes (u32: bits 0-8 start in 1/8 steps, 9-17 length - 1 in 1/8 steps, 18-24 semitones from the phrase's
+tonic + 64, 25 slide) become steps as Conducting-Performer's PhraseLibrary::applyNotes writes them:
+  BASS:   chord tones, 4 an octave (root, third, fifth, seventh), counted from the bar's lowest note (the tonic's for a
+          phrase written over the tonic; as saved for one saved from a sequencer): the conductor's FOLLOW CHORD
+  MELODY: degrees of the phrase's key (major or minor), 7 an octave: the conductor's FOLLOW HOME
+A note is a step at its start (the 1/8 offset dropped), as long as it lasts (in steps, at least 1); a step already
+taken keeps its first note. Values kept to the conductor's -14 .. 21.
+"""
+import struct
+import sys
+
+STEPS = 16
+PER_STYLE = 2
+MAX = 16
+VMIN, VMAX = -14, 21
+ION, AEO = (0, 2, 4, 5, 7, 9, 11), (0, 2, 3, 5, 7, 8, 10)
+
+
+def c_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def read(path, role):
+    b = open(path, "rb").read()
+    if b[:4] != b"PLIB":
+        raise SystemExit(f"{path}: not a PLIB file")
+    version, r, count, _ = struct.unpack_from("<BBHI", b, 4)
+    if version != 6 or r != role or count == 0:
+        raise SystemExit(f"{path}: PLIB version {version} role {r} count {count}: want version 6, role {role}")
+    out = []
+    for o in struct.unpack_from(f"<{count}I", b, 12):
+        p = o
+        n = b[p]
+        name = b[p + 1:p + 1 + n].decode("latin-1")
+        p += 1 + n
+        n = b[p]
+        style = b[p + 1:p + 1 + n].decode("latin-1")
+        p += 1 + n
+        bpm, key, bars, swing, n = b[p:p + 5]
+        p += 5
+        notes = list(struct.unpack_from(f"<{n}I", b, p)) if n else []
+        out.append(dict(name=name, style=style, minor=bool(key & 16), trel=bool(key & 64), ct=bool(key & 128),
+                        bars=max(1, bars), swing=min(75, max(50, swing or 50)), notes=notes))
+    return out
+
+
+def decode(v):
+    return v & 0x1FF, ((v >> 9) & 0x1FF) + 1, ((v >> 18) & 0x7F) - 64
+
+
+def chord_tone(interval):
+    octave, pc = divmod(interval, 12)
+    return octave * 4 + (0 if pc < 2 else 1 if pc < 6 else 2 if pc < 9 else 3)
+
+
+def degree(rel, minor):
+    octave, pc = divmod(rel, 12)
+    sc = AEO if minor else ION
+    return octave * 7 + max(i for i in range(7) if sc[i] <= pc)
+
+
+def values(ph, bass):
+    ns = [decode(v) for v in ph["notes"]]
+    if not bass:
+        return [(s, d, degree(r, ph["minor"])) for s, d, r in ns]
+    if ph["ct"]:
+        return [(s, d, chord_tone(r)) for s, d, r in ns]
+    if ph["trel"]:
+        tonics = [r for _, _, r in ns if r % 12 == 0]
+        root = min(tonics) if tonics else min(r for _, _, r in ns) // 12 * 12
+        return [(s, d, chord_tone(r - root)) for s, d, r in ns]
+    lowest = min(r for _, _, r in ns)
+    bar_low = [127] * 4
+    for s, _, r in ns:
+        bar_low[min(3, s // 128)] = min(bar_low[min(3, s // 128)], r)
+    for i in range(1, 4):
+        if bar_low[i] == 127:
+            bar_low[i] = bar_low[i - 1]
+    out = []
+    for s, d, r in ns:
+        root = bar_low[min(3, s // 128)]
+        root = lowest if root == 127 else root
+        out.append((s, d, chord_tone(r - root) + 4 * ((root - lowest) // 12)))
+    return out
+
+
+def pattern(ph, bass):
+    steps = [(0, 0, 0)] * STEPS          # (gate, value, length)
+    for s, d, v in sorted(values(ph, bass)):
+        i = s // 8
+        if i >= STEPS or steps[i][0]:
+            continue
+        steps[i] = (1, max(VMIN, min(VMAX, v)), max(1, min(STEPS, round(d / 8))))
+    return steps
+
+
+def pick(phrases):
+    chosen, per = [], {}
+    for ph in phrases:
+        if len(chosen) >= MAX:
+            break
+        if ph["bars"] != 1 or not ph["notes"] or per.get(ph["style"], 0) >= PER_STYLE:
+            continue
+        per[ph["style"]] = per.get(ph["style"], 0) + 1
+        chosen.append(ph)
+    return chosen
+
+
+def table(out, tag, phrases, bass):
+    out.append(f"#define {tag}_N {len(phrases)}")
+    out.append(f"static const pat_t {tag}[{tag}_N] = {{")
+    for ph in phrases:
+        st = pattern(ph, bass)
+        data = ", ".join(f"{g}, {v + 64}, {l}" for g, v, l in st)
+        out.append(f"    {{{c_str(ph['style'])}, {c_str(ph['name'])}, {ph['swing']}, {{{data}}}}},")
+    out.append("};")
+
+
+def main(bass_src, mel_src, dst):
+    bass, mel = pick(read(bass_src, 1)), pick(read(mel_src, 2))
+    out = ["/* generated by tools/gen_pattern_lib.py from BASS.LIB and MELODY.LIB (Conducting-Performer's PLIB): do not"
+           " edit */", "#pragma once", "",
+           "typedef struct {",
+           "    const char *style, *name;",
+           "    unsigned char swing;                 /* 50 .. 75 */",
+           "    unsigned char step[16 * 3];          /* each step: gate, value + 64, length in steps */",
+           "} pat_t;", ""]
+    table(out, "BASS_LIB", bass, True)
+    table(out, "MEL_LIB", mel, False)
+    open(dst, "w").write("\n".join(out) + "\n")
+    print(f"library: {len(bass)} bass and {len(mel)} melody patterns")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        raise SystemExit(__doc__)
+    main(*sys.argv[1:])

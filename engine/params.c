@@ -60,12 +60,12 @@ static const pdesc_t PD[NPARAM] = {
     [P_VITESSE] = {"RATE", 127, 51, F_TAU},
     [P_MAREE] = {"TIDE", 127, 25, F_PCT},
     [P_PERIODE] = {"PERIOD", 127, 38, F_PERIOD},
-    [P_TAILLE] = {"SIZE", 127, 95, F_PCT},
-    [P_DUREE] = {"DECAY", 127, 79, F_DECAY},
+    [P_TAILLE] = {"TIME", 11, 7, F_DTIME},              /* CONDUCTOR: the STEREO DELAY's, on the beat (core.c) */
+    [P_DUREE] = {"FEEDBACK", 127, 64, F_PCT},
     [P_TEINTE] = {"TONE", 127, 64, F_PCT},
     [P_SHIMMER] = {"SHIMMER", 127, 0, F_PCT},
     [P_DIFFUSION] = {"DIFFUSION", 127, 95, F_PCT},
-    [P_MODULATION] = {"MODULATION", 127, 64, F_PCT},
+    [P_MODULATION] = {"WOW", 127, 20, F_PCT},
     [P_PREDELAI] = {"PRE-DELAY", 127, 13, F_PREDELAY},
     [P_INTERVALLE] = {"INTERVAL", 4, 0, F_INTERVAL},
     [P_COUPEBAS] = {"LOW CUT", 127, 25, F_HZ},
@@ -100,7 +100,8 @@ static const pdesc_t PD[NPARAM] = {
     [P_BS_FILTER] = {"FILTER", 127, 80, F_HZBASS},
     [P_BS_GLIDE] = {"GLIDE", 127, 20, F_GLIDE},
     [P_BS_LEVEL] = {"LEVEL", 127, 90, F_PCT},
-    [P_BS_OCTAVE] = {"OCTAVE", 2, 1, F_BOCTAVE},   /* -2 .. 0 under the keys */
+    [P_BS_OCTAVE] = {"OCTAVE", 4, 2, F_BOCTAVE},   /* -2 .. +2, 0 at first (CONDUCTOR: up too, the pattern's pitch at 0;
+                                                    * -2 .. 0 before, -1 at first) */
     [P_BS_ATTACK] = {"ATTACK", 127, 30, F_BATT},
     [P_BS_RELEASE] = {"RELEASE", 127, 50, F_BREL},
     [P_BS_DECAY] = {"DECAY", 127, 64, F_BDEC},         /* 10 ms .. 10 s, from the top down to SUSTAIN */
@@ -119,7 +120,7 @@ static const pdesc_t PD[NPARAM] = {
     [P_MX_DRONE] = {"DRONE", 127, 100, F_LEVEL},       /* 100: as it is (unity), up to 127 */
     [P_MX_BASS] = {"BASS", 127, 100, F_LEVEL},
     [P_MX_GLINT] = {"GLINT", 127, 100, F_LEVEL},
-    [P_MX_CLOUD] = {"CLOUD", 127, 100, F_LEVEL},
+    [P_MX_CLOUD] = {"DELAY", 127, 100, F_LEVEL},
     [P_SH_TONE] = {"BRIGHT", 127, 57, F_PCT},          /* the shimmer: ~2.1 kHz by default, softer than it was */
     [P_PUMP_REL] = {"RELEASE", 127, 127, F_PCT},       /* 10 .. 100 % of the period (100: as it was) */
     [P_PUMP_ATT] = {"ATTACK", 127, 36, F_PATT},        /* 1 .. 300 ms (5 ms by default) */
@@ -306,23 +307,24 @@ static const pdesc_t PD[NPARAM] = {
     [P_FL_TYPE] = {"TYPE", 2, 0, F_FLTYPE},            /* OFF, LOW PASS, HIGH PASS: 12 DB an octave */
     [P_FL_CUT] = {"CUTOFF", 127, 127, F_FLCUT},        /* 20 HZ .. 20 KHZ */
     [P_FL_RESO] = {"RESONANCE", 127, 0, F_PCT},
-    [P_FL_TRACKS] = {"TRACKS", 6, 0, F_FLTRACKS},      /* ALL, DRONE (its CLOUD with it), GLINT, BASS, and the pairs */
+    [P_FL_TRACKS] = {"TRACKS", 9, 0, F_FLTRACKS},      /* ALL (the DRUMS too), ALL BUT DRUMS, DRUMS, DRONE (its CLOUD with
+                                                        * it), GLINT, BASS, the pairs, BASS+DRUMS (CONDUCTOR) */
     [P_TP_ON] = {"MEDIA", 4, 0, F_MEDIA},   /* LOFI TAPE's: OFF, TAPE (ON's 1 until card #99), VINYL, AM, PHONE (card
                                           * #218; frasil.c's MEDIA); an engine before them takes VINYL and AM as TAPE,
                                           * one with them PHONE as AM (past its range, its last: core.c sound_val,
                                           * param_set) */
     [P_TP_SAT] = {"SATURATION", 127, 50, F_PCT},
     [P_TP_WOBBLE] = {"WOBBLE", 127, 40, F_PCT},         /* the speed's wow and flutter, and now and then a hiccup */
-    [P_TP_TRACKS] = {"TRACKS", 6, 0, F_FLTRACKS},
+    [P_TP_TRACKS] = {"TRACKS", 9, 0, F_FLTRACKS},
     [P_FL_PRE] = {"FILTER", 1, 0, F_PREPOST},          /* POST: after the cloud (DRONE's return in it); PRE: before it,
                                                         * the cloud fed filtered */
     [P_TP_PRE] = {"LOFI", 1, 0, F_PREPOST},            /* (TAPE till card #229; the FM-1's ROUTING says the MEDIA:
                                                         * app/pages.c pd_name) */
-    [P_PUMP_CLOUD] = {"CLOUD PUMP", 1, 1, F_ONOFF},   /* ON: the cloud's return ducked with the drone */
+    [P_PUMP_CLOUD] = {"DELAY PUMP", 1, 1, F_ONOFF},   /* ON: the cloud's return ducked with the drone */
     [P_PN_DRONE] = {"DRONE PAN", 100, 50, F_PAN},     /* L50 .. C .. R50, a balance */
     [P_PN_BASS] = {"BASS PAN", 100, 50, F_PAN},
     [P_PN_GLINT] = {"GLINT PAN", 100, 50, F_PAN},
-    [P_PN_CLOUD] = {"CLOUD PAN", 100, 50, F_PAN},
+    [P_PN_CLOUD] = {"DELAY PAN", 100, 50, F_PAN},
     [P_GL_VIBRATO] = {"VIBRATO", 127, 50, F_PCTOFF},
     [P_KEYS] = {"KEY MODE", 1, 0, F_KEYS},
     [P_CANAL] = {"DRONE CH", 17, 1, F_TRKCH},   /* a track's MIDI channel: OFF, 1 .. 16, OMNI */
@@ -766,6 +768,7 @@ static float *mod_at(uint32_t p)         /* where setting p's LFO offset is; 0: 
 static float mod_of(uint32_t p) { const float *m = mod_at(p); return m ? *m : 0.0f; }
 _Static_assert(P_TP_DROPOUT == P_TP_FLUTTER + 3 && P_TP_FLUTTER >= NMORPH, "LOFI TAPE II's four: mod_tp, no MORPH");
 
+static const char *frs_kb_glint;          /* CONDUCTOR: GLINT's name as a track (ARP: app/fmc_glue.h), 0: GLINT */
 /* GLINT's delay, in MIDI clocks (24 a quarter note): T triplets, D dotted */
 static const uint8_t GD_TICKS[12] = {3, 4, 6, 8, 9, 12, 16, 18, 24, 32, 36, 48};
 static const char *const GD_NAME[12] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/2T",
@@ -950,7 +953,8 @@ static const char *const EQ_PRESET_NAME[2u + EQ_NPRESET] = {"OFF", "CUSTOM", "FL
 static const uint8_t EQ_PRESETS[EQ_NPRESET][7] = {
     {24, 24, 24, 59, 64, 39, 90}, {29, 24, 20, 68, 64, 39, 83}, {24, 24, 30, 59, 64, 39, 102}, {24, 17, 24, 59, 34, 39, 90},
     {24, 18, 24, 59, 51, 53, 90}, {30, 22, 29, 51, 64, 24, 96}, {12, 28, 24, 59, 87, 29, 90}};
-static const char *const FL_TRACKS_NAME[7] = {"ALL", "DRONE", "GLINT", "BASS", "DRONE+GLINT", "DRONE+BASS", "GLINT+BASS"};
+static const char *const FL_TRACKS_NAME[10] = {"ALL", "ALL BUT DRUMS", "DRUMS", "DRONE", "GLINT", "BASS", "DRONE+GLINT",
+                                               "DRONE+BASS", "GLINT+BASS", "BASS+DRUMS"};
 
 /* LOFI TAPE II's TAPE SPEED, as the octaves it moves (log2 of its factor), the one mapping (the FM-1, the stream's
  * readers, the iPad's engine; its text, F_TSPEED): X1.00 at 64 exactly (so that a tape from before plays as it did),
@@ -1050,6 +1054,7 @@ static void params_to_engine(const uint8_t *v, int freeze, frasil_params_t *b)
     b->mix = u7(v, P_ESPACE);
     b->tune = ((float)v[P_ACCORD] - 50.0f) * 0.01f;
     b->rev.size = u7(v, P_TAILLE);
+    b->rev.time_s = 0.375f;              /* the app puts the tempo's in (core.c rv_delay_s) */
     b->rev.decay = u7(v, P_DUREE);
     b->rev.damp = u7(v, P_TEINTE);
     b->rev.shimmer = u7(v, P_SHIMMER);
@@ -1111,7 +1116,7 @@ static void params_to_engine(const uint8_t *v, int freeze, frasil_params_t *b)
     b->fullness = u7(v, P_DR_FULL);
     {                                    /* MASTER EQ, MASTER FILTER, LOFI TAPE (TRACKS: ALL, DRONE, GLINT, BASS, the
                                           * pairs: the engine's bits) */
-        static const uint8_t TRK[7] = {7, 1, 2, 4, 3, 5, 6};
+        static const uint8_t TRK[10] = {15, 7, 8, 1, 2, 4, 3, 5, 6, 12};   /* (8: CONDUCTOR's DRUMS) */
         float lo = morph_heard(v, P_EQ_LOW), mid = morph_heard(v, P_EQ_MID), hi = morph_heard(v, P_EQ_HIGH);
         b->eq_on = v[P_EQ_PRESET] != 0 &&    /* (its bands flat: nothing to do, nothing spent) */
                    (lo != 24.0f || mid != 24.0f || hi != 24.0f);
@@ -1125,7 +1130,7 @@ static void params_to_engine(const uint8_t *v, int freeze, frasil_params_t *b)
         b->fl_type = v[P_FL_TYPE] % 3u;
         b->fl_cut = FL_CUT(u7(v, P_FL_CUT));
         b->fl_q = FL_Q(u7(v, P_FL_RESO));
-        b->fl_tracks = TRK[v[P_FL_TRACKS] % 7u];
+        b->fl_tracks = TRK[v[P_FL_TRACKS] % 10u];
         b->tp_on = v[P_TP_ON] > 4u ? 4 : v[P_TP_ON];   /* (MEDIA: 0 off, FR_TAPE, FR_VINYL, FR_AM, FR_PHONE) */
         b->tp_sat = u7(v, P_TP_SAT);
         b->tp_wobble = u7(v, P_TP_WOBBLE);
@@ -1137,7 +1142,7 @@ static void params_to_engine(const uint8_t *v, int freeze, frasil_params_t *b)
         }
         b->tp_noise = u7(v, P_TP_NOISE);
         b->tp_dropout = u7(v, P_TP_DROPOUT);
-        b->tp_tracks = TRK[v[P_TP_TRACKS] % 7u];
+        b->tp_tracks = TRK[v[P_TP_TRACKS] % 10u];
         b->fl_pre = v[P_FL_PRE] != 0;
         b->tp_pre = v[P_TP_PRE] != 0;
         b->pump_cloud = v[P_PUMP_CLOUD] != 0;
@@ -1172,7 +1177,7 @@ static void params_to_engine(const uint8_t *v, int freeze, frasil_params_t *b)
     b->bass.punch = u7(v, P_BS_PUNCH);
     b->bass.bite = u7(v, P_BS_BITE);
     b->bass.space = u7(v, P_BS_SPACE);
-    b->bass.octave = (int)v[P_BS_OCTAVE] - 2;   /* (-2 .. 0) */
+    b->bass.octave = (int)v[P_BS_OCTAVE] - 2;   /* (-2 .. +2) */
 #if FRS_LEAD
     b->lead.whistle = v[P_LD_WAVE] > 127u;   /* (128 WHISTLE, past PULSE: the knob's alone, an LFO's never) */
     {
@@ -1359,7 +1364,7 @@ static void value_text(int p, uint8_t x, char *b)
         text_cat(b, GD_NAME[x % 12u]);
         break;
     case F_PREPOST:
-        text_cat(b, x ? "PRE CLOUD" : "POST CLOUD");
+        text_cat(b, x ? "PRE DELAY" : "POST DELAY");
         break;
     case F_PAN:                          /* L50 .. C .. R50 */
         if (x == 50u) {
@@ -1444,7 +1449,7 @@ static void value_text(int p, uint8_t x, char *b)
         text_cat(b, KB[x % 4u]);
 #else
         static const char *const KB[3] = {"DRONE", "GLINT", "BASS"};
-        text_cat(b, KB[x % 3u]);
+        text_cat(b, x % 3u == 1u && frs_kb_glint ? frs_kb_glint : KB[x % 3u]);
 #endif
         break;
     }
@@ -1503,7 +1508,7 @@ static void value_text(int p, uint8_t x, char *b)
         hz_text(FL_CUT(u), b);
         break;
     case F_FLTRACKS:
-        text_cat(b, FL_TRACKS_NAME[x % 7u]);
+        text_cat(b, FL_TRACKS_NAME[x % 10u]);
         break;
     case F_HZBASS:                       /* BASS's low-pass */
         int_text((int32_t)(40.0f * fm_powf(125.0f, u) + 0.5f), b);

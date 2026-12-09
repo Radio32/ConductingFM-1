@@ -177,6 +177,18 @@ static void sp_value(int p, uint32_t x, int now)
 static void sp_knob_at(uint32_t pg, uint32_t p, uint32_t x, int now)
 {
     uint32_t at;
+#if FMC_CONDUCTOR
+    if (p >= K_CN0 && p < K_CNN) {       /* CONDUCTOR's (app/fmc_glue.h), as the screen writes them */
+        char t[28];
+        sp_add(fmc_k_name(p - K_CN0));
+        if (now) {
+            sp_add(" ");
+            sp_add(fmc_k_say(p - K_CN0, t));
+        }
+        (void)x;
+        return;
+    }
+#endif
     if (p == K_ARP || p == K_SEQ) {      /* (its page's title says ARP or SEQ already) */
         sp_add(p == K_ARP ? "ARPEGGIO " : "SEQUENCER ");
         sp_add((now ? ways_on(PAGES[pg].track, p == K_ARP ? SQT_ARP : SQT_SEQ) : (int)x) ? "ON" : "OFF");
@@ -241,8 +253,12 @@ static void sp_knob_at(uint32_t pg, uint32_t p, uint32_t x, int now)
             sp_num((int32_t)x);
         return;
     }
+    if (p == P_KB && now && FMC_DRSEL()) {   /* (TRACK: CONDUCTOR's DRUMS, step 6) */
+        sp_add("TRACK DRUMS");
+        return;
+    }
     if (p == P_KB && now && mout.sel) {  /* (TRACK: MIDI, the engine's on LEAD's) */
-        sp_add("TRACK MIDI");
+        sp_add(fmc_armed ? "TRACK MELODY" : "TRACK MIDI");
         return;
     }
 #endif
@@ -250,7 +266,7 @@ static void sp_knob_at(uint32_t pg, uint32_t p, uint32_t x, int now)
         return;
     if (p == P_TEMPO && now && ext_bpm())
         sp_add("EXTERNAL TEMPO");
-    else if (pg == PG_CSEND && (p == P_ESPACE || p == P_GL_SPACE || p == P_BS_SPACE))   /* (its three, not the hands) */
+    else if ((pg == PG_CSEND || pg == PG_NUAGE3) && (p == P_ESPACE || p == P_GL_SPACE || p == P_BS_SPACE))   /* (its three, not the hands) */
         sp_add(p == P_ESPACE ? "DRONE SEND" : p == P_GL_SPACE ? "GLINT SEND" : "BASS SEND");
     else
         sp_add(p == P_DQ_ON ? "SEQUENCER" : pd_name(p));   /* (DRONE SEQ's ON: its title says SEQ) */
@@ -386,6 +402,12 @@ static void sp_title(uint32_t pg)
     if (PAGES[pg].button == B_HOME) {    /* (its last, the logo) */
         n = 6;
         i = pg == PG_KEYS ? 2u : pg == PG_MIXER ? 3u : pg == PG_CSEND ? 4u : pg == PG_LINK ? 5u : 1u;
+#if FMC_CONDUCTOR
+        if (fmc_armed) {                 /* (step 2: the conductor's three alone, as the screen counts them) */
+            n = 3;
+            i = pg == PG_CN ? 1u : pg == PG_CN2 ? 2u : 3u;
+        }
+#endif
     }
     if (n >= 2u && i) {
         sp_add(" (");
@@ -442,7 +464,7 @@ static void sp_page(int all)
     if (pg == PG_KEYS) {                 /* (the selected track's) */
         sp_comma();
 #if FRS_LEAD
-        sp_add(MOUT_SEL() ? "MIDI" : st.lead ? "LEAD" : st.glint ? "GLINT" : st.bass ? "BASS" : "DRONE");
+        sp_add(MOUT_SEL() ? (fmc_armed ? "MELODY" : "MIDI") : st.lead ? "LEAD" : st.glint ? "GLINT" : st.bass ? "BASS" : "DRONE");
 #else
         sp_add(st.glint ? "GLINT" : st.bass ? "BASS" : "DRONE");
 #endif
@@ -483,6 +505,16 @@ static void sp_page(int all)
         sp_add("NOT AVAILABLE FOR DRONE");
         return;
     }
+#if FMC_CONDUCTOR
+    if (pg == PG_NOSEQ) {
+        sp_add("NOT AVAILABLE FOR DRONE");
+        return;
+    }
+    if (pg == PG_ASEQ) {
+        sp_add("NOT AVAILABLE FOR ARP. ITS RHYTHM: ARP CLOCK, PATTERN");
+        return;
+    }
+#endif
     for (i = 0; i < 4u; i++) {
         uint32_t p = page_knob(pg, i);
         if (p != NPARAM) {
@@ -636,8 +668,10 @@ static void sp_logo(int all)
         return;
     sp_add(APP_TAGLINE);
     sp_stop();
+#if !FMC_CONDUCTOR                       /* (CONDUCTOR: no site) */
     sp_add(APP_SITE ", " APP_SITE_NOTE);
     sp_stop();
+#endif
     sp_add(APP_AUTHOR);
 }
 

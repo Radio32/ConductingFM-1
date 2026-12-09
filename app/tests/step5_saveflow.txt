@@ -1,0 +1,70 @@
+# Step 5: SAVE's flow with the conductor: SAVE, SEL (WHAT SCENE, INTO 11), SEL (the name), SEL: stored, the piece with
+# it. LIBRARY's LOAD changes the piece; SAVE, K1 LOAD, SEL: SCENES; slot 11, PLAY: LOADED, the piece as stored. LOAD
+# SND ONLY (SCENES' K3): the sound alone, the piece stays; SND+NOTES: the whole piece again.
+#   app/build/host/conductor_host app/tests/step5_saveflow.txt OUTDIR
+keysstay 1
+listen
+fmcplain
+wait 600
+tap SAVE
+wait 300
+shot s1_save.png
+tap SEL
+wait 300
+shot s3_saveas.png
+turn K2 3
+wait 300
+tap SEL
+wait 300
+shot s5_name.png
+tap SEL
+wait 500
+shot s6_after.png
+expect scene 10
+tap HOME
+wait 300
+tap HOME
+wait 300
+turn K3 1
+wait 300
+expect fmcused >2
+tap SAVE
+wait 300
+turn K1 -1
+wait 300
+tap SEL
+wait 300
+shot s8_scenes.png
+turn K1 -20
+turn K1 11
+wait 300
+tap PLAY
+wait 500
+shot s10_loaded.png
+expect scene 10
+expect fmcused 2
+# LOAD SND ONLY: the piece stays
+tap HOME
+wait 300
+tap HOME
+wait 300
+tap HOME
+wait 300
+turn K3 1
+wait 300
+expect fmcused >2
+tap SAVE
+wait 300
+turn K1 -1
+tap SEL
+wait 300
+turn K3 1
+wait 300
+tap PLAY
+wait 500
+expect fmcused >2
+turn K3 -1
+wait 300
+tap PLAY
+wait 500
+expect fmcused 2

@@ -150,13 +150,17 @@ int frs_lfo_target(uint32_t t);
 /* MASTER FILTER's and LOFI TAPE's TRACKS (P_FL_TRACKS, P_TP_TRACKS): the setting's values, and the tracks each is on
  * (frs_live_fx's bits: FRS_TRK_DRONE the drones and the cloud's return with them, unless ROUTING has the effect before
  * the cloud) */
-#define FRS_TRACKS_ALL 0u
-#define FRS_TRACKS_DRONE 1u
-#define FRS_TRACKS_GLINT 2u
-#define FRS_TRACKS_BASS 3u
-#define FRS_TRACKS_DRONE_GLINT 4u
-#define FRS_TRACKS_DRONE_BASS 5u
-#define FRS_TRACKS_GLINT_BASS 6u
+#define FRS_TRACKS_ALL 0u                /* (CONDUCTOR: the DRUMS too; ALL BUT DRUMS the three of before) */
+#define FRS_TRACKS_ALL_BUT_DRUMS 1u
+#define FRS_TRACKS_DRUMS 2u
+#define FRS_TRACKS_DRONE 3u
+#define FRS_TRACKS_GLINT 4u
+#define FRS_TRACKS_BASS 5u
+#define FRS_TRACKS_DRONE_GLINT 6u
+#define FRS_TRACKS_DRONE_BASS 7u
+#define FRS_TRACKS_GLINT_BASS 8u
+#define FRS_TRACKS_BASS_DRUMS 9u
+#define FRS_TRK_DRUMS 8u
 #define FRS_TRK_DRONE 1u
 #define FRS_TRK_GLINT 2u
 #define FRS_TRK_BASS 4u
@@ -722,6 +726,9 @@ void frs_chord_go(uint32_t degree, uint32_t type, int on_beat);
 void frs_chord_follow(uint32_t tracks);  /* FRS_CM_* bits */
 void frs_chord_home(void);               /* no move: the scene as it is (RESET) */
 int frs_chord_note(uint32_t track, int note);   /* a note as track (an FRS_CM_* bit) plays it now */
+void frs_chord_go_notes(const int8_t *notes, uint32_t n, int32_t glide_ms);   /* CONDUCTOR: any chord, by its
+                                          * notes low to high, voiced near the drones, glided into over glide_ms (-1:
+                                          * MORPH's time); nothing else moved */
 #endif
 
 /* ---------------------------------------------------------------- a UI's --- */

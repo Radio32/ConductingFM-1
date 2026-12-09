@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT
+     Copyright (C) 2026 Kolbjørn Lyslo
+     CONDUCTOR's library manager: edits LIBRARY.json (app/assets/LIBRARY.json, built into the firmware by
+     app/tools/gen_library.py). One file, no server: libraries are kept in this browser and downloaded as files. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONDUCTOR library manager</title>
+<style>
+:root {
+  --bg: #15161a; --panel: #1d1f25; --card: #262932; --line: #343844; --fg: #e9e6df; --dim: #9a978f;
+  --brass: #d9a54a; --brass-d: #8a6a2e; --on: #e0b35c; --bad: #e0705c; --ok: #7fc28a;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .8rem 1.2rem;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 1.05rem; margin: 0 1rem 0 0; letter-spacing: .08em; color: var(--brass); }
+header .grp { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+button, select, input { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px; padding: .3rem .55rem; }
+button { cursor: pointer; }
+button:hover { border-color: var(--brass-d); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+button.primary { background: var(--brass-d); border-color: var(--brass); }
+button.play[aria-pressed="true"] { background: var(--brass); color: #1a1408; }
+button.small { padding: .15rem .4rem; font-size: .85rem; }
+input[type=number] { width: 4.2rem; }
+label { color: var(--dim); font-size: .85rem; display: inline-flex; gap: .35rem; align-items: center; }
+main { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 110px); }
+nav.tabs { display: flex; gap: .3rem; padding: .6rem 1.2rem 0; background: var(--panel); }
+nav.tabs button { border-radius: 6px 6px 0 0; border-bottom: none; }
+nav.tabs button[aria-selected="true"] { background: var(--bg); color: var(--brass); border-color: var(--brass-d); }
+aside { border-right: 1px solid var(--line); padding: .8rem; display: flex; flex-direction: column; gap: .5rem; }
+aside .tools { display: flex; gap: .3rem; flex-wrap: wrap; }
+ol.list { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: calc(100vh - 230px); }
+ol.list li { display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; border-radius: 6px; cursor: pointer;
+  border: 1px solid transparent; }
+ol.list li:hover { background: var(--card); }
+ol.list li[aria-selected="true"] { background: var(--card); border-color: var(--brass-d); }
+ol.list li .n { color: var(--dim); width: 1.8rem; text-align: right; font-variant-numeric: tabular-nums; font-size: .85rem; }
+ol.list li .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ol.list li .sub { color: var(--dim); font-size: .8rem; }
+section.ed { padding: 1rem 1.4rem; overflow-x: auto; }
+.row { display: flex; gap: .8rem 1.2rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.row input.name { width: 16rem; text-transform: uppercase; }
+table.chords { border-collapse: collapse; margin: .5rem 0; }
+table.chords th { color: var(--dim); font-weight: 500; font-size: .8rem; text-align: left; padding: .2rem .4rem; }
+table.chords td { padding: .2rem .4rem; border-top: 1px solid var(--line); }
+table.chords tr.now td { background: #3a3020; }
+table.chords .sym { font-weight: 600; color: var(--brass); min-width: 5rem; display: inline-block; }
+.grid { display: grid; grid-template-columns: 5.5rem repeat(16, minmax(3.1rem, 1fr)); gap: 3px; align-items: stretch;
+  min-width: 900px; }
+.grid .h { color: var(--dim); font-size: .78rem; display: flex; align-items: center; }
+.grid .c { background: var(--card); border: 1px solid var(--line); border-radius: 5px; text-align: center; }
+.grid .c.beat { border-color: #4a4e5c; }
+.grid .c.now { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
+.grid button.gate { width: 100%; height: 2.1rem; border: none; background: transparent; border-radius: 5px; }
+.grid button.gate[aria-pressed="true"] { background: var(--on); color: #1a1408; font-weight: 700; }
+.grid input { width: 100%; border: none; background: transparent; text-align: center; padding: .25rem 0; }
+.grid input:disabled { color: #555; }
+.grid .note { font-size: .75rem; color: var(--dim); padding: .2rem 0; }
+.bars { height: 90px; position: relative; }
+.bars .bar { position: absolute; bottom: 0; left: 3px; right: 3px; background: var(--brass-d); border-radius: 3px 3px 0 0; }
+.bars .bar.on { background: var(--brass); }
+.hint { color: var(--dim); font-size: .85rem; max-width: 60rem; }
+.msg { font-size: .85rem; min-height: 1.2em; }
+.msg.bad { color: var(--bad); } .msg.ok { color: var(--ok); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--brass-d); border-radius: 10px; min-width: 22rem; }
+dialog::backdrop { background: #000a; }
+dialog .row { margin: .8rem 0; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>CONDUCTOR · LIBRARY</h1>
+  <div class="grp">
+    <label for="libsel">Library</label>
+    <select id="libsel" aria-describedby="libsel-why"></select>
+    <span id="libsel-why" class="sr">Libraries kept in this browser</span>
+    <button id="lib-new" type="button">New…</button>
+    <button id="lib-rename" type="button">Rename</button>
+    <button id="lib-del" type="button">Remove</button>
+  </div>
+  <div class="grp">
+    <button id="open" type="button">Open file…</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="github" type="button" title="The library the firmware is built with now, from GitHub">FM-1's library</button>
+    <button id="download" type="button" class="primary">Download LIBRARY.json</button>
+  </div>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Lists">
+  <button type="button" role="tab" data-tab="progressions" aria-selected="true">Progressions</button>
+  <button type="button" role="tab" data-tab="bass" aria-selected="false">Bass patterns</button>
+  <button type="button" role="tab" data-tab="melody" aria-selected="false">Melody patterns</button>
+</nav>
+<main>
+  <aside aria-label="List">
+    <div class="tools">
+      <button id="add" type="button">+ New</button>
+      <button id="dup" type="button">Duplicate</button>
+      <button id="up" type="button" aria-label="Move up">▲</button>
+      <button id="down" type="button" aria-label="Move down">▼</button>
+      <button id="del" type="button">Delete</button>
+    </div>
+    <ol class="list" id="list" role="listbox" aria-label="Items" tabindex="0"></ol>
+    <p class="hint" id="count"></p>
+  </aside>
+  <section class="ed" id="ed" aria-live="off"></section>
+</main>
+
+<dialog id="newdlg">
+  <form method="dialog">
+    <h2 style="margin-top:0;font-size:1.05rem">New library</h2>
+    <div class="row"><label>Name <input id="newname" class="name" maxlength="24" required></label></div>
+    <div class="row">
+      <label><input type="radio" name="from" value="empty" checked> Empty</label>
+      <label><input type="radio" name="from" value="copy"> A copy of the one open</label>
+    </div>
+    <div class="row"><button value="cancel" type="submit">Cancel</button><button value="ok" class="primary" type="submit">Make</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ the firmware's music (cn_harmony.c, conductor.c)
+const TYPES = [   // hm_TYPES: name, tones (its order: the chord type numbers LIBRARY.json uses)
+  ["", [0,4,7]], ["m", [0,3,7]], ["dim", [0,3,6]], ["+", [0,4,8]], ["sus2", [0,2,7]], ["sus4", [0,5,7]],
+  ["6", [0,4,7,9]], ["m6", [0,3,7,9]], ["69", [0,4,7,9,14]], ["maj7", [0,4,7,11]], ["7", [0,4,7,10]],
+  ["m7", [0,3,7,10]], ["m7b5", [0,3,6,10]], ["dim7", [0,3,6,9]], ["mmaj7", [0,3,7,11]], ["7sus", [0,5,7,10]],
+  ["maj7#11", [0,4,7,11,18]], ["7b9", [0,4,7,10,13]], ["7#9", [0,4,7,10,15]], ["add9", [0,4,7,14]],
+  ["madd9", [0,3,7,14]], ["9", [0,4,7,10,14]], ["maj9", [0,4,7,11,14]], ["m9", [0,3,7,10,14]],
+  ["9sus", [0,5,7,10,14]], ["m11", [0,3,7,10,17]], ["13", [0,4,7,10,21]]];
+const ION = [0,2,4,5,7,9,11], AEO = [0,2,3,5,7,8,10];
+const NOTE = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const VMIN = -14, VMAX = 21, STEPS = 16, SLOTS = 16, MAXN = 128, NAMELEN = 24;
+const LENS = [1,2,3,4,6,8,12,16,24,32,48,64];
+const BASS_BASE = 36, MEL_BASE = 72;      // the tracks' octaves (conductor.c: bass 2, melody 5): 12 * (octave + 1)
+const RAW = "https://raw.githubusercontent.com/Radio32/ConductingFM-1/main/app/assets/LIBRARY.json";
+
+const mod = (a, n) => ((a % n) + n) % n;
+const fdiv = (a, n) => Math.floor(a / n);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v | 0));
+const nname = (m) => NOTE[mod(m, 12)] + (fdiv(m, 12) - 1);
+const sym = (c) => NOTE[c.root] + TYPES[c.type][0];
+function bassNote(ch, v) { const t = TYPES[ch.type][1], n = t.length; return BASS_BASE + ch.root + t[mod(v, n)] + 12 * fdiv(v, n); }
+function melNote(p, v) { const s = p.minor ? AEO : ION; return MEL_BASE + p.key + s[mod(v, 7)] + 12 * fdiv(v, 7); }
+function chordNotes(ch) {               // hm_voicing: the voicing an inversion (and octaves past the chord's tones)
+  const t = TYPES[ch.type][1], n = t.length, v = clamp(ch.voicing, -3, 3), inv = mod(v, n), oct = fdiv(v, n);
+  const out = [];
+  for (let k = 0; k < n; k++) out.push(48 + ch.root + t[(inv + k) % n] + (inv + k >= n ? 12 : 0) + 12 * oct);
+  return out;
+}
+
+// ------------------------------------------------------------------ the libraries, kept in this browser
+const STORE = "conductor-libraries", CUR = "conductor-library-open";
+let libs = {}, cur = "", lib = null, tab = "progressions", sel = { progressions: 0, bass: 0, melody: 0 };
+function emptyLib(name) { return { format: "conductor-library", version: 1, name, progressions: [newProg()], bass: [], melody: [] }; }
+function newProg() { return { name: "NEW", key: 0, minor: false, bpm: 100,
+  chords: [0, 5, 7, 0].map((r) => ({ root: r, type: 0, voicing: 0, len: 16 })) }; }
+function newPat() { return { name: "NEW", swing: 50, steps: Array.from({ length: STEPS }, (_, i) => [i % 4 ? 0 : 1, 0, i % 4 ? 0 : 2]) }; }
+function load() {
+  try { libs = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { libs = {}; }
+  cur = localStorage.getItem(CUR) || "";
+}
+function save() {
+  if (lib) libs[cur] = lib;
+  try { localStorage.setItem(STORE, JSON.stringify(libs)); localStorage.setItem(CUR, cur); }
+  catch { say("This browser would not keep the library: download it to keep it", true); }
+}
+function check(o) {                       // a LIBRARY.json, made safe to edit
+  if (!o || o.format !== "conductor-library") throw new Error("not a CONDUCTOR library (format \"conductor-library\")");
+  const l = { format: "conductor-library", version: 1, name: String(o.name || "LIBRARY").slice(0, NAMELEN) };
+  l.progressions = (o.progressions || []).map((p) => ({ name: String(p.name || "PROG"), key: clamp(p.key, 0, 11), minor: !!p.minor,
+    bpm: clamp(p.bpm || 120, 30, 240), chords: (p.chords || []).slice(0, SLOTS).map((c) => ({ root: clamp(c.root, 0, 11),
+      type: clamp(c.type, 0, TYPES.length - 1), voicing: clamp(c.voicing, -3, 3), len: clamp(c.len || 16, 1, 256) })) }));
+  for (const k of ["bass", "melody"])
+    l[k] = (o[k] || []).map((p) => ({ name: String(p.name || "PATTERN"), swing: clamp(p.swing || 50, 50, 75),
+      steps: Array.from({ length: STEPS }, (_, i) => { const s = (p.steps || [])[i] || [0, 0, 0];
+        return [s[0] ? 1 : 0, clamp(s[1], VMIN, VMAX), s[0] ? clamp(s[2], 1, STEPS) : 0]; }) }));
+  return l;
+}
+function uniq(name) { let n = name, i = 2; while (libs[n]) n = `${name} ${i++}`; return n; }
+function openLib(name) { stop(); cur = name; lib = libs[name]; sel = { progressions: 0, bass: 0, melody: 0 }; save(); render(); }
+function addLib(l, name) { const n = uniq(name || l.name || "LIBRARY"); l.name = n; libs[n] = l; openLib(n); }
+
+// ------------------------------------------------------------------ messages
+const $ = (id) => document.getElementById(id);
+let msgT = 0;
+function say(t, bad) { const m = $("msg"); m.textContent = t; m.className = "msg " + (bad ? "bad" : "ok");
+  clearTimeout(msgT); msgT = setTimeout(() => { m.textContent = ""; }, 6000); }
+function problems() {
+  const p = [];
+  if (!lib.progressions.some((x) => x.chords.length)) p.push("it needs a progression with a chord");
+  for (const k of ["progressions", "bass", "melody"]) if (lib[k].length > MAXN) p.push(`${k}: ${lib[k].length}, the FM-1 takes ${MAXN}`);
+  for (const k of ["progressions", "bass", "melody"]) lib[k].forEach((x, i) => {
+    if (/[^\x20-\x7e]/.test(x.name)) p.push(`${k} ${i + 1} "${x.name}": letters the FM-1 cannot show (they become ?)`);
+    if (x.name.length > NAMELEN) p.push(`${k} ${i + 1} "${x.name}": longer than ${NAMELEN} letters (cut)`); });
+  return p;
+}
+
+// ------------------------------------------------------------------ the page
+function render() {
+  const s = $("libsel"); s.replaceChildren(...Object.keys(libs).map((n) => new Option(n, n, false, n === cur)));
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  renderList(); renderEd();
+}
+function items() { return lib[tab]; }
+function renderList() {
+  const l = $("list"), it = items();
+  sel[tab] = clamp(sel[tab], 0, Math.max(0, it.length - 1));
+  l.replaceChildren(...it.map((x, i) => {
+    const li = document.createElement("li");
+    li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === sel[tab]); li.dataset.i = i;
+    const sub = tab === "progressions" ? `${NOTE[x.key]}${x.minor ? "m" : ""} · ${x.chords.length}` : `${x.steps.filter((s) => s[0]).length} notes`;
+    li.innerHTML = `<span class="n">${i + 1}</span><span class="nm"></span><span class="sub"></span>`;
+    li.querySelector(".nm").textContent = x.name.toUpperCase(); li.querySelector(".sub").textContent = sub;
+    return li; }));
+  $("count").textContent = `${it.length} ${tab === "progressions" ? "progressions" : "patterns"} (the FM-1 takes ${MAXN}). The order here is the FM-1's order.`;
+}
+function opt(v, t, s) { return `<option value="${v}"${v == s ? " selected" : ""}>${t}</option>`; }
+function focusKey() {                    // what has the focus in the editor, to give it back after a redraw
+  const a = document.activeElement; if (!a || !$("ed").contains(a)) return null;
+  const tr = a.closest("tr");
+  for (const k of ["f", "c", "v", "l", "g", "a"]) if (a.dataset[k] !== undefined)
+    return `${tr ? `tr[data-i="${tr.dataset.i}"] ` : ""}[data-${k}="${a.dataset[k]}"]`;
+  return a.id ? "#" + a.id : null;
+}
+function renderEd() {
+  const ed = $("ed"), x = items()[sel[tab]], fk = focusKey();
+  if (!x) { ed.innerHTML = `<p class="hint">Nothing here yet: + New makes one.</p>`; return; }
+  if (tab === "progressions") renderProg(ed, x); else renderPat(ed, x);
+  const el = fk && ed.querySelector(fk); if (el) el.focus();
+}
+function renderProg(ed, p) {
+  ed.innerHTML = `
+  <div class="row">
+    <label>Name <input class="name" data-f="name" maxlength="${NAMELEN}"></label>
+    <label>Key <select data-f="key">${NOTE.map((n, i) => opt(i, n, p.key)).join("")}</select></label>
+    <label><input type="checkbox" data-f="minor"${p.minor ? " checked" : ""}> Minor</label>
+    <label>Tempo <input type="number" data-f="bpm" min="30" max="240" value="${p.bpm}"> BPM</label>
+    <button type="button" class="play" id="play" aria-pressed="false">▶ Play</button>
+  </div>
+  <table class="chords"><thead><tr><th>#</th><th>Chord</th><th>Root</th><th>Type</th><th>Voicing</th><th>Length</th><th></th></tr></thead>
+  <tbody>${p.chords.map((c, i) => `<tr data-i="${i}"><td>${i + 1}</td><td><span class="sym">${sym(c)}</span></td>
+    <td><select data-c="root" aria-label="Root ${i + 1}">${NOTE.map((n, k) => opt(k, n, c.root)).join("")}</select></td>
+    <td><select data-c="type" aria-label="Type ${i + 1}">${TYPES.map((t, k) => opt(k, NOTE[c.root] + t[0] + (t[0] ? "" : " (major)"), c.type)).join("")}</select></td>
+    <td><select data-c="voicing" aria-label="Voicing ${i + 1}">${[-3,-2,-1,0,1,2,3].map((v) => opt(v, v > 0 ? "+" + v : v, c.voicing)).join("")}</select></td>
+    <td><select data-c="len" aria-label="Length ${i + 1}">${(LENS.includes(c.len) ? LENS : [...LENS, c.len].sort((a, b) => a - b))
+      .map((v) => opt(v, v % 16 ? `${v}/16` : `${v / 16} bar${v > 16 ? "s" : ""}`, c.len)).join("")}</select></td>
+    <td><button type="button" class="small" data-a="cup" aria-label="Chord ${i + 1} earlier">▲</button>
+      <button type="button" class="small" data-a="cdn" aria-label="Chord ${i + 1} later">▼</button>
+      <button type="button" class="small" data-a="ccp" aria-label="Repeat chord ${i + 1}">⧉</button>
+      <button type="button" class="small" data-a="cdel" aria-label="Remove chord ${i + 1}">✕</button></td></tr>`).join("")}</tbody></table>
+  <button type="button" id="cadd"${p.chords.length >= SLOTS ? " disabled" : ""}>+ Chord</button>
+  <span class="hint">&nbsp;${p.chords.length} of ${SLOTS} chords · ${p.chords.reduce((a, c) => a + c.len, 0) / 16} bars</span>
+  <p class="hint">LOAD on the FM-1 puts these chords into the playlist (section A), the key and the tempo with them. Voicing: the
+  chord's inversion (+) or below (−), as the FM-1's VOICING knob.</p>`;
+  ed.querySelector("input.name").value = p.name;
+}
+function renderPat(ed, p) {
+  const bass = tab === "bass", ref = lib.progressions[refProg] || lib.progressions[0];
+  const ch = ref && ref.chords[0];
+  const cols = (f) => p.steps.map((s, i) => f(s, i)).join("");
+  const label = (v) => !ref ? "" : bass ? (ch ? nname(bassNote(ch, v)) : "") : nname(melNote(ref, v));
+  ed.innerHTML = `
+  <div class="row">
+    <label>Name <input class="name" data-f="name" maxlength="${NAMELEN}"></label>
+    <label>Swing <input type="number" data-f="swing" min="50" max="75" value="${p.swing}"> %</label>
+    <label>Over <select id="ref">${lib.progressions.map((q, i) => opt(i, q.name.toUpperCase(), refProg)).join("")}</select></label>
+    <button type="button" class="play" id="play" aria-pressed="false">▶ Play</button>
+    <button type="button" id="clear">Clear</button>
+    <button type="button" id="shl" aria-label="Shift left">◀ Shift</button><button type="button" id="shr" aria-label="Shift right">Shift ▶</button>
+  </div>
+  <div class="grid" role="group" aria-label="Steps">
+    <div class="h">Step</div>${cols((s, i) => `<div class="h" style="justify-content:center">${i + 1}</div>`)}
+    <div class="h"></div>${cols((s, i) => `<div class="c bars${i % 4 ? "" : " beat"}" data-s="${i}">${s[0] ?
+      `<div class="bar on" style="height:${8 + 80 * (s[1] - VMIN) / (VMAX - VMIN)}%"></div>` : ""}</div>`)}
+    <div class="h">Note on</div>${cols((s, i) => `<div class="c${i % 4 ? "" : " beat"}" data-s="${i}"><button type="button" class="gate" data-g="${i}"
+      aria-pressed="${!!s[0]}" aria-label="Step ${i + 1}">${s[0] ? "●" : ""}</button></div>`)}
+    <div class="h">${bass ? "Chord tone" : "Degree"}</div>${cols((s, i) => `<div class="c"><input type="number" data-v="${i}" min="${VMIN}" max="${VMAX}"
+      value="${s[1]}"${s[0] ? "" : " disabled"} aria-label="Step ${i + 1} ${bass ? "chord tone" : "degree"}"></div>`)}
+    <div class="h">Length</div>${cols((s, i) => `<div class="c"><input type="number" data-l="${i}" min="1" max="${STEPS}"
+      value="${s[0] ? s[2] : ""}"${s[0] ? "" : " disabled"} aria-label="Step ${i + 1} length"></div>`)}
+    <div class="h">${bass ? "on 1st chord" : "in the key"}</div>${cols((s) => `<div class="c note">${s[0] ? label(s[1]) : ""}</div>`)}
+  </div>
+  <p class="hint">${bass ? "The bass plays chord tones (the FM-1's FOLLOW CHORD): 0 the root, 1 the next tone up (the third), 2 the next…; " +
+    "past the chord's tones an octave up, below 0 an octave down. On a C major triad 3 is the octave; on Cmaj7 it is the seventh."
+    : "The melody plays degrees of the key (the FM-1's FOLLOW HOME): 0 the tonic, 1 the second, … 7 the octave, below 0 down."}
+  Length in 1/16 steps. Play loops the pattern over the progression chosen in <i>Over</i>, at its tempo.</p>`;
+  ed.querySelector("input.name").value = p.name;
+}
+
+// ------------------------------------------------------------------ editing
+let refProg = 0;
+function changed(re) { save(); if (re === "all") render(); else { renderList(); if (re) renderEd(); } }
+$("ed").addEventListener("input", (e) => {
+  const t = e.target, x = items()[sel[tab]]; if (!x) return;
+  if (t.dataset.f) {
+    const f = t.dataset.f;
+    x[f] = f === "name" ? t.value.slice(0, NAMELEN) : f === "minor" ? t.checked : f === "key" ? +t.value
+      : f === "bpm" ? clamp(t.value, 30, 240) : clamp(t.value, 50, 75);
+    changed(f === "key" || f === "minor");
+  } else if (t.dataset.c) {
+    const c = x.chords[+t.closest("tr").dataset.i]; c[t.dataset.c] = +t.value; changed(true);
+  } else if (t.dataset.v) { x.steps[+t.dataset.v][1] = clamp(t.value, VMIN, VMAX); changed(false); refreshNotes(); }
+  else if (t.dataset.l) { x.steps[+t.dataset.l][2] = clamp(t.value, 1, STEPS); changed(false); }
+  else if (t.id === "ref") { refProg = +t.value; renderEd(); }
+});
+function refreshNotes() { renderEd(); }
+$("ed").addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  const x = items()[sel[tab]];
+  if (t.id === "play") return playing ? stop() : play();
+  if (t.dataset.g !== undefined) { const s = x.steps[+t.dataset.g]; s[0] = s[0] ? 0 : 1; if (s[0] && !s[2]) s[2] = 1; if (!s[0]) s[2] = 0;
+    changed(true); return; }
+  if (t.id === "clear") { x.steps = x.steps.map(() => [0, 0, 0]); return changed(true); }
+  if (t.id === "shl" || t.id === "shr") { x.steps = t.id === "shl" ? [...x.steps.slice(1), x.steps[0]] : [x.steps[15], ...x.steps.slice(0, 15)]; return changed(true); }
+  if (t.id === "cadd") { const l = x.chords[x.chords.length - 1]; x.chords.push(l ? { ...l } : { root: x.key, type: 0, voicing: 0, len: 16 }); return changed(true); }
+  const a = t.dataset.a; if (!a) return;
+  const i = +t.closest("tr").dataset.i, c = x.chords;
+  if (a === "cup" && i > 0) [c[i - 1], c[i]] = [c[i], c[i - 1]];
+  if (a === "cdn" && i < c.length - 1) [c[i + 1], c[i]] = [c[i], c[i + 1]];
+  if (a === "ccp" && c.length < SLOTS) c.splice(i + 1, 0, { ...c[i] });
+  if (a === "cdel") c.splice(i, 1);
+  changed(true);
+});
+$("list").addEventListener("click", (e) => { const li = e.target.closest("li"); if (!li) return; pick(+li.dataset.i); });
+$("list").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); pick(sel[tab] + (e.key === "ArrowDown" ? 1 : -1)); }
+});
+function pick(i) { const was = playing; stop(); sel[tab] = clamp(i, 0, items().length - 1); renderList(); renderEd(); if (was) play(); }
+function move(d) { const it = items(), i = sel[tab], j = i + d; if (j < 0 || j >= it.length) return;
+  [it[i], it[j]] = [it[j], it[i]]; sel[tab] = j; changed(false); }
+$("add").onclick = () => { const it = items(); if (it.length >= MAXN) return say(`The FM-1 takes ${MAXN}`, true);
+  it.splice(sel[tab] + 1, 0, tab === "progressions" ? newProg() : newPat()); sel[tab] = Math.min(sel[tab] + 1, it.length - 1); changed(true); };
+$("dup").onclick = () => { const it = items(), x = it[sel[tab]]; if (!x) return; const y = JSON.parse(JSON.stringify(x));
+  y.name = (x.name + " 2").slice(0, NAMELEN); it.splice(sel[tab] + 1, 0, y); sel[tab]++; changed(true); };
+$("del").onclick = () => { const it = items(), x = it[sel[tab]]; if (!x) return;
+  if (!confirm(`Delete ${x.name.toUpperCase()}?`)) return; stop(); it.splice(sel[tab], 1); changed(true); };
+$("up").onclick = () => move(-1);
+$("down").onclick = () => move(1);
+document.querySelectorAll("nav.tabs button").forEach((b) => b.onclick = () => { stop(); tab = b.dataset.tab; render(); });
+
+// libraries
+$("libsel").onchange = (e) => openLib(e.target.value);
+$("lib-new").onclick = () => { $("newname").value = ""; $("newdlg").showModal(); };
+$("newdlg").addEventListener("close", () => {
+  if ($("newdlg").returnValue !== "ok") return;
+  const n = ($("newname").value.trim() || "LIBRARY").toUpperCase().slice(0, NAMELEN);
+  const copy = document.querySelector("input[name=from]:checked").value === "copy";
+  addLib(copy ? JSON.parse(JSON.stringify(lib)) : emptyLib(n), n); say(`${cur}: made`);
+});
+$("lib-rename").onclick = () => { const n = (prompt("The library's name", cur) || "").trim().toUpperCase().slice(0, NAMELEN);
+  if (!n || n === cur) return; if (libs[n]) return say(`There is a ${n} already`, true);
+  delete libs[cur]; cur = n; lib.name = n; libs[n] = lib; save(); render(); };
+$("lib-del").onclick = () => { if (!confirm(`Remove ${cur} from this browser? (A downloaded file is kept.)`)) return;
+  delete libs[cur]; const k = Object.keys(libs); if (k.length) openLib(k[0]); else addLib(emptyLib("LIBRARY")); };
+$("open").onclick = () => $("file").click();
+$("file").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const l = check(JSON.parse(await f.text())); addLib(l, l.name); say(`${f.name} opened as ${cur}`); }
+  catch (err) { say(`${f.name}: ${err.message}`, true); } };
+$("github").onclick = async () => { try { const r = await fetch(RAW, { cache: "no-store" }); if (!r.ok) throw new Error(r.status);
+  const l = check(await r.json()); addLib(l, "FM-1 " + (l.name || "LIBRARY")); say(`The FM-1's library from GitHub opened as ${cur}`); }
+  catch (err) { say(`GitHub: ${err.message}`, true); } };
+$("download").onclick = () => {
+  const p = problems(); if (p.length && !confirm("Before you build:\n\n" + p.join("\n") + "\n\nDownload anyway?")) return;
+  const out = { format: "conductor-library", version: 1, name: cur, progressions: lib.progressions, bass: lib.bass, melody: lib.melody };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1) + "\n"], { type: "application/json" }));
+  a.download = "LIBRARY.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  say("Put it in app/assets/LIBRARY.json and build: the FM-1 has it after the next install");
+};
+
+// ------------------------------------------------------------------ audition (WebAudio)
+let ac = null, out = null, playing = false, timer = 0, nextT = 0, gstep = 0, active = [];
+function audio() {
+  if (ac) return;
+  ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.5;
+  const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
+}
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+function voice(m, t, dur, kind) {
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.frequency.value = o2.frequency.value = hz(m);
+  if (kind === "pad") { o.type = o2.type = "sawtooth"; o2.detune.value = 9; f.frequency.value = 900; }
+  else if (kind === "bass") { o.type = "sawtooth"; o2.type = "square"; o2.detune.value = -1200; f.frequency.setValueAtTime(1600, t);
+    f.frequency.exponentialRampToValueAtTime(260, t + 0.25); f.Q.value = 4; }
+  else { o.type = "triangle"; o2.type = "sine"; o2.detune.value = 1200; f.frequency.value = 3500; }
+  const a = kind === "pad" ? 0.25 : 0.005, lv = kind === "pad" ? 0.045 : kind === "bass" ? 0.22 : 0.16, r = kind === "pad" ? 0.4 : 0.08;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + a);
+  g.gain.setValueAtTime(lv, t + Math.max(a, dur)); g.gain.linearRampToValueAtTime(0, t + Math.max(a, dur) + r);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(out);
+  o.start(t); o2.start(t); o.stop(t + dur + r + 0.05); o2.stop(t + dur + r + 0.05);
+  active.push(o, o2);
+}
+function song() {                         // the progression played: chords at their steps, and its tempo
+  const p = tab === "progressions" ? items()[sel[tab]] : (lib.progressions[refProg] || lib.progressions[0]);
+  const at = []; let k = 0; (p ? p.chords : []).forEach((c, i) => { at.push([k, c, i]); k += c.len; });
+  return { p, at, total: k || 16 };
+}
+function play() {
+  audio(); ac.resume(); const s = song(); if (!s.p || !s.at.length) return say("No chords to play over", true);
+  playing = true; gstep = 0; nextT = ac.currentTime + 0.08;
+  const b = $("play"); if (b) { b.setAttribute("aria-pressed", "true"); b.textContent = "■ Stop"; }
+  tick(); timer = setInterval(tick, 25);
+}
+function stop() {
+  if (!playing) return; playing = false; clearInterval(timer);
+  for (const o of active) try { o.stop(); } catch {} active = [];
+  const b = $("play"); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "▶ Play"; }
+  document.querySelectorAll(".now").forEach((e) => e.classList.remove("now"));
+}
+function tick() {
+  const s = song(), x = items()[sel[tab]]; if (!s.p || !x) return stop();
+  const sd = 60 / s.p.bpm / 4;
+  while (nextT < ac.currentTime + 0.12) {
+    const st = gstep % s.total, cur = s.at.filter((a) => a[0] <= st).pop(), t = nextT;
+    if (cur && cur[0] === st) { chordNotes(cur[1]).forEach((m) => voice(m, t, cur[1].len * sd, "pad"));
+      if (tab === "progressions") { voice(BASS_BASE + cur[1].root, t, Math.min(cur[1].len, 8) * sd, "bass"); later(t, () => markChord(cur[2])); } }
+    if (tab !== "progressions") {
+      const i = gstep % STEPS, step = x.steps[i], sw = i % 2 ? (x.swing - 50) / 50 * sd : 0;
+      if (step[0]) { const m = tab === "bass" ? bassNote(cur[1], step[1]) : melNote(s.p, step[1]);
+        voice(m, t + sw, step[2] * sd * 0.92, tab === "bass" ? "bass" : "mel"); }
+      later(t, () => markStep(i));
+    }
+    nextT += sd; gstep++;
+  }
+}
+function later(t, f) { setTimeout(() => playing && f(), Math.max(0, (t - ac.currentTime) * 1000)); }
+function markChord(i) { document.querySelectorAll("table.chords tr").forEach((r) => r.classList.toggle("now", r.dataset.i == i)); }
+function markStep(i) { document.querySelectorAll(".grid .c[data-s]").forEach((c) => c.classList.toggle("now", c.dataset.s == i)); }
+
+// ------------------------------------------------------------------ start
+load();
+if (!libs[cur]) cur = Object.keys(libs)[0] || "";
+if (!cur) { libs = {}; addLib(emptyLib("LIBRARY"), "LIBRARY");
+  fetch(RAW, { cache: "no-store" }).then((r) => r.ok ? r.json() : Promise.reject()).then((o) => {
+    if (Object.keys(libs).length === 1 && libs.LIBRARY && libs.LIBRARY.progressions.length === 1) { delete libs.LIBRARY; const l = check(o); addLib(l, "FM-1 " + l.name); }
+  }).catch(() => {}); }
+else { lib = libs[cur]; render(); }
+</script>
+</body>
+</html>

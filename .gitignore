@@ -6,3 +6,8 @@ __pycache__/
 *.o
 renders/
 *.wav
+# scratch: emulator memory dumps, screenshots and MIDI logs from testing
+*.frasil
+/*.png
+/app/*.png
+midi_out.txt

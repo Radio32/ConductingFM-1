@@ -370,11 +370,17 @@ static void cm_step(uint32_t j)          /* one step of the glide: a voice let g
     }
 }
 
+/* CONDUCTOR: the step's time, its 64-bit multiplies out of line (felucca-bsp docs/CPU.md: inlined beside loads
+ * they may leave a register a bit off on the FM-1; the build's check named cm_glide_run). The same comparison. */
+static __attribute__((noinline)) int cm_glide_due(uint32_t elapsed, uint32_t n, uint32_t dur, uint32_t done)
+{
+    return (uint64_t)elapsed * n >= (uint64_t)dur * done;
+}
+
 static void cm_glide_run(void)
 {
     uint32_t now = eng_ms();
-    while (cm.g_done < cm.g_n &&
-           (uint64_t)(now - cm.g_t0) * cm.g_n >= (uint64_t)cm.g_dur * cm.g_done)
+    while (cm.g_done < cm.g_n && cm_glide_due(now - cm.g_t0, cm.g_n, cm.g_dur, cm.g_done))
         cm_step(cm.g_done++);
 }
 
@@ -499,6 +505,39 @@ void frs_chord_home(void)
 
 int frs_chord_note(uint32_t track, int note) { return cm_map(track, note); }
 
+/* CONDUCTOR: a chord given by its notes, so any chord (borrowed, secondary dominants, 9ths and 13ths), voiced
+ * an octave or so from where the drones are (its lowest note nearest their center) and glided into as frs_chord_go
+ * glides: the notes both have stay, the others swapped over glide_ms (-1: MORPH's time). The tracks that follow are not moved
+ * (no shift, no alteration): the conductor plays them itself. */
+void frs_chord_go_notes(const int8_t *notes, uint32_t n, int32_t glide_ms)
+{
+    uint32_t i;
+    int off;
+    if (!n)
+        return;
+    cm.wait = 0;
+    cm.on = 1;
+    cm.degree = 0;
+    cm.type = 0;
+    cm.shift = 0;
+    memset(cm.alt, 0, sizeof cm.alt);
+    if (!(cm_follow & FRS_CM_DRONE))
+        return;
+    if (!cm.hold)
+        cm_take();
+    off = cm.center - notes[0];
+    off = 12 * (off >= 0 ? (off + 6) / 12 : -((-off + 5) / 12));
+    if (n > sizeof cm.chord)
+        n = sizeof cm.chord;
+    cm.n = 0;
+    for (i = 0; i < n; i++) {
+        int x = notes[i] + off;
+        if (x >= 1 && x <= 126 && (!cm.n || cm.chord[cm.n - 1u] != x))
+            cm.chord[cm.n++] = (int8_t)x;
+    }
+    cm_glide(glide_ms >= 0 ? (uint32_t)glide_ms : CM_MORPH_MS[st.v[P_MORPH] % 9u]);
+}
+
 static void cm_drop(void)                /* (tr_reset's) */
 {
     cm.wait = 0;
@@ -514,6 +553,7 @@ static void cm_tick(void)
         cm_glide_run();
 }
 
+#ifndef FRS_CM_NO_VIEW
 static void cm_view(frs_view_t *v)
 {
     v->cm_on = cm.on;
@@ -537,6 +577,8 @@ static void cm_view(frs_view_t *v)
         }
     }
 }
+
+#endif
 
 /* the running state's (frasil_engine.c alone_lv: the engine alone's part) */
 static void cm_lv(rs_io *s)

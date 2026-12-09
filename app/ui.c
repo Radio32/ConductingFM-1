@@ -58,6 +58,8 @@ static int32_t oy;                       /* the band being drawn: its first scre
 #define C_LEAD_TRACK RGB(255, 112, 132)  /* LEAD's (card #144): a warm rose, apart from BASS's lamp and the alerts' red */
 static uint16_t track_col(void)
 {
+    if (FMC_DRSEL())                     /* (CONDUCTOR's DRUMS: a brass yellow) */
+        return RGB(236, 196, 72);
 #if FRS_MIDI_OUT
     if (mout.sel)
         return C_MIDI_TRACK;
@@ -65,7 +67,7 @@ static uint16_t track_col(void)
     return st.lead ? C_LEAD_TRACK : st.glint ? C_GLINT_TRACK : st.bass ? C_LAMP : C_FOG;
 }
 #else
-static uint16_t track_col(void) { return st.glint ? C_GLINT_TRACK : st.bass ? C_LAMP : C_FOG; }
+static uint16_t track_col(void) { return FMC_DRSEL() ? RGB(236, 196, 72) : st.glint ? C_GLINT_TRACK : st.bass ? C_LAMP : C_FOG; }
 #endif
 static uint16_t band_col(void) { return hdr.dark ? C_BG : track_col(); }
 static uint16_t band_ink(void) { return hdr.dark ? track_col() : C_BG; }
@@ -1120,9 +1122,12 @@ static void strata(float dim)
  * sequence */
 static const char *keys_word(void)
 {
+    if (FMC_DRSEL())
+        return "DRUMS";
 #if FRS_MIDI_OUT
     if (mout.sel)
-        return md[MD_REC] == 2u ? "LIVE" : md[MD_REC] == 1u ? "STEP" : "MIDI";   /* (its take: card #169) */
+        return md[MD_REC] == 2u ? "LIVE" : md[MD_REC] == 1u ? "STEP" : fmc_armed ? "MELODY" : "MIDI";   /* (its take:
+                                          * card #169; CONDUCTOR: the melody's track) */
 #endif
 #if FRS_LEAD
     if (st.lead)
@@ -1131,13 +1136,20 @@ static const char *keys_word(void)
     uint32_t r = st.v[st.glint ? P_SQ_REC : st.bass ? P_BQ_REC : P_DQ_REC];
     if (r)
         return r == 2u ? "LIVE" : "STEP";
-    return st.glint ? "GLINT" : st.bass ? "BASS" : "DRONE";
+    return st.glint ? (fmc_armed ? "ARP" : "GLINT") : st.bass ? "BASS" : "DRONE";
 }
 
 /* the header's corner on a SEQ page of the track selected: the title says the track, so the corner says how to clear: the
  * two keys, each its own small box */
 #if FRS_LEAD
-static int clear_corner(void) { return PAGES[fm.page].button == B_SEQ && PAGES[fm.page].track == kb_ui() && fm.page != PG_LNOSEQ; }
+static int clear_corner(void)
+{
+    return PAGES[fm.page].button == B_SEQ && PAGES[fm.page].track == kb_ui() && fm.page != PG_LNOSEQ
+#if FMC_CONDUCTOR
+           && fm.page != PG_NOSEQ && fm.page != PG_ASEQ
+#endif
+        ;
+}
 #else
 static int clear_corner(void) { return PAGES[fm.page].button == B_SEQ && PAGES[fm.page].track == st.v[P_KB]; }
 #endif
@@ -1227,6 +1239,12 @@ static void page_dots(void)
     if (PAGES[fm.page].button == B_HOME) {   /* (its last, the logo) */
         n = 6;
         i = fm.page == PG_KEYS ? 2u : fm.page == PG_MIXER ? 3u : fm.page == PG_CSEND ? 4u : fm.page == PG_LINK ? 5u : 1u;
+#if FMC_CONDUCTOR
+        if (fmc_armed) {                 /* (step 2: the conductor's three alone) */
+            n = 3;
+            i = fm.page == PG_CN ? 1u : fm.page == PG_CN2 ? 2u : 3u;
+        }
+#endif
     }
     if (n < 2u)
         return;
@@ -2023,12 +2041,10 @@ static const char *cell_name(int p)
     if (fm.page == PG_CSEND && p == P_LD_SPACE)
         return "LEAD";
 #endif
-    if (fm.page == PG_CSEND)
+    if (fm.page == PG_CSEND || (fm.page == PG_NUAGE3 && (p == P_ESPACE || p == P_GL_SPACE || p == P_BS_SPACE)))
         return p == P_ESPACE ? "DRONE" : p == P_GL_SPACE ? "GLINT" : "BASS";
-#if FRS_LEAD
-    if (fm.page == PG_NUAGE3 && (p == P_MX_CLOUD || p == P_PN_CLOUD))   /* (the cloud's return and its PAN, there) */
+    if (fm.page == PG_NUAGE3 && (p == P_MX_CLOUD || p == P_PN_CLOUD))   /* (the delay's return and its PAN, there) */
         return p == P_MX_CLOUD ? "LEVEL" : "PAN";
-#endif
     if (p == P_TEMPO && ext_bpm())       /* (a MIDI clock leads: its tempo, app.c ext_bpm) */
         return "TEMPO (EXT)";
     return pd_name((uint32_t)p);
@@ -2063,10 +2079,103 @@ static int param_off(int p)
            (p >= P_TP_SAT && p <= P_TP_TRACKS && !st.v[P_TP_ON]);
 }
 
+#if FMC_CONDUCTOR
+/* a CONDUCTOR knob (app/fmc_glue.h): its name, its value, its steps or a gauge */
+static void fmc_cell(int32_t x, int32_t y, uint32_t k, int32_t w)
+{
+    char t[28];
+    int hot = fmc_hot(k);
+    const cn_slot_t *s = &fmc_proj.slot[fu.slot];
+    const cn_section_t *c = &fmc_proj.section[fu.sec];
+    uint16_t g = hot ? C_LAMP : C_MIST;
+    fmc_k_text(k, t);
+    badge_of(x + 7, y + 7, (int)(K_CN0 + k), -1);
+    text_t(x + BADGE_W, y, &FONT_XS, fmc_k_name(k), hot ? C_LAMP : C_MIST, 1);
+    if (k == CK_ROOT && t[1] == 'b') {   /* (a flat: its b small, FONT_M has capitals alone) */
+        t[1] = 0;
+        cv_text(cv_text(x, y + 15 - oy, &FONT_M, t, C_FOG) + 1, y + 15 + (int32_t)FONT_M.h - (int32_t)FONT_B.h - 2 - oy,
+                &FONT_B, "b", C_FOG);
+    } else if (text_tw(&FONT_M, t, 0) <= w + 4)
+        cv_text(x, y + 15 - oy, &FONT_M, t, k == CK_LEN && !s->len ? C_MIST : C_FOG);
+    else
+        fit_text(x, y + 17, w + 4, t, C_FOG, 0, 0);
+    switch (k) {
+    case CK_SLOT:
+        steps(x + 1, y + 41, w, CN_SLOTS, fu.slot);
+        break;
+    case CK_ROOT:
+        steps(x + 1, y + 41, w, 12u, s->root % 12u);
+        break;
+    case CK_TYPE:
+        gauge(x, y + 41, w, (float)s->type / (float)(HM_TYPES - 1), g);
+        break;
+    case CK_LEN:
+        gauge(x, y + 41, w, (float)fmc_len_at(s->len) / (float)(FMC_NLENS - 1), g);
+        break;
+    case CK_SEC:
+        steps(x + 1, y + 41, w, CN_SECTIONS, fu.sec);
+        break;
+    case CK_START:
+        gauge(x, y + 41, w, (float)(c->start + 1) / (float)CN_SLOTS, g);
+        break;
+    case CK_SLOTS:
+        gauge(x, y + 41, w, (float)(c->length - 1) / (float)(CN_SLOTS - 1), g);
+        break;
+    case CK_STYLE:
+    case CK_PROG:
+        if (fmc_lib_n(fu.libk) > 1)
+            gauge(x, y + 41, w, (float)fmc_lib_at(fu.libk) / (float)(fmc_lib_n(fu.libk) - 1), g);
+        break;
+    case CK_SQ0 + 8u * CN_T_BASS + SF_STEPS:
+    case CK_SQ0 + 8u * CN_T_MELODY + SF_STEPS:
+        gauge(x, y + 41, w, (float)(fmc_proj.track[(k - CK_SQ0) / 8u].steps - 1) / (float)(CN_STEPS - 1), g);
+        break;
+    case CK_SQ0 + 8u * CN_T_BASS + SF_STEP:
+    case CK_SQ0 + 8u * CN_T_MELODY + SF_STEP:
+        steps(x + 1, y + 41, w, fmc_proj.track[(k - CK_SQ0) / 8u].steps, fu.cur[(k - CK_SQ0) / 8u]);
+        break;
+    case CK_SQ0 + 8u * CN_T_BASS + SF_LEN:
+    case CK_SQ0 + 8u * CN_T_MELODY + SF_LEN: {
+        uint32_t ti = (k - CK_SQ0) / 8u;
+        const cn_step_t *p = &fmc_proj.track[ti].step[fu.cur[ti]];
+        gauge(x, y + 41, w, (float)((p->len ? p->len : 1) - 1) / (float)(CN_STEPS - 1), g);
+        break;
+    }
+    case CK_SQ0 + 8u * CN_T_BASS + SF_VEL:
+    case CK_SQ0 + 8u * CN_T_MELODY + SF_VEL: {
+        uint32_t ti = (k - CK_SQ0) / 8u;
+        const cn_step_t *p = &fmc_proj.track[ti].step[fu.cur[ti]];
+        gauge(x, y + 41, w, (float)(p->vel ? p->vel : 100) / 127.0f, g);
+        break;
+    }
+    case CK_APATT: {                     /* the rhythm: a block where the arp plays, a dot where it rests */
+        uint16_t m = cn_arp_mask(fmc_proj.arp.pattern);
+        uint32_t b;
+        for (b = 0; b < 16u; b++) {
+            int32_t px = x + 1 + (int32_t)b * (w - 2) / 15;
+            if ((m >> b) & 1u)
+                cv_rect(px - 1, y + 40 - oy, 3, 3, ui_off ? C_SLATE : g);
+            else
+                cv_rect(px, y + 41 - oy, 1, 1, ui_off ? C_SLATE : C_MIST);
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+#endif
+
 static void cell_w(int32_t x, int32_t y, int p, int32_t w)   /* a parameter: its name, its value, a gauge or its
                                                               * choices, w wide */
 {
     int hot, f, ext;
+#if FMC_CONDUCTOR
+    if (p >= (int)K_CN0 && p < (int)K_CNN) {
+        fmc_cell(x, y, (uint32_t)p - K_CN0, w);
+        return;
+    }
+#endif
     if (p == (int)K_ARP || p == (int)K_SEQ) {   /* ARP's and SEQ's ON, OFF */
         int on = ways_on(PAGES[fm.page].track, p == (int)K_ARP ? SQT_ARP : SQT_SEQ);
         badge_of(x + 7, y + 7, p, -1);
@@ -2541,7 +2650,7 @@ static void adsr_scope(int glint)        /* (glint: 1 GLINT's, 0 BASS's or the L
     uint16_t col = glint == 2 ? C_FOG : glint ? C_ICE : fm.page == PG_LADSR || fm.page == PG_LFENV ? C_LEAD_TRACK
                  : C_LAMP;           /* (LEAD's: BASS's times) */
 #else
-    const uint8_t *P = PAGES[fm.page].p;
+    const prm_t *P = PAGES[fm.page].p;     /* (CONDUCTOR: prm_t 16-bit without LEAD too) */
     uint16_t col = glint == 2 ? C_FOG : glint ? C_ICE : C_LAMP;
 #endif
     adsr_t A;
@@ -3279,7 +3388,7 @@ static void routing_scope(void)
         bl(xm, y, C_SLATE, 32);
     }
     hline(xs, xm, yc, C_SLATE);
-    rt_block((xs + xm) / 2, yc, "CLOUD", C_MIST, 1);
+    rt_block((xs + xm) / 2, yc, "DELAY", C_MIST, 1);
     if (st.v[P_PUMP_CLOUD])                  /* the return ducked with the drone: a little saw beside it */
         for (x = 0; x < 9; x++) {
             bl(xm + 3 + x, yc - 6 + (x % 3) * 2, C_LAMP, 30);
@@ -3386,9 +3495,23 @@ static uint16_t mix_col(uint32_t i) { return i == 0 ? C_FOG : i == 1u ? C_LAMP :
 #else
 static uint16_t mix_col(uint32_t i)
 {
+#if FMC_CONDUCTOR                        /* (K4 the DRUMS': their brass yellow) */
+    if (i == 3u)
+        return RGB(236, 196, 72);
+#endif
     return i == 0 ? C_FOG : i == 1u ? C_LAMP : i == 2u ? C_ICE : mix565(C_MIST, C_ICE, 12);
 }
 #define MIX_PANS 4u
+#endif
+#if FMC_CONDUCTOR
+#define MIX_DR(p) ((p) >= (int)K_CN0)    /* (MIXER's K4: CONDUCTOR's DRUMS, LEVEL and PAN DRUM BUS's, 0 .. 100) */
+static uint32_t mix_lv(int p) { return MIX_DR(p) ? (uint32_t)fmc_dr.bus * 127u / 100u : vh_n((uint32_t)p); }
+static uint32_t mix_pan(int p, int pp) { return MIX_DR(p) ? fmc_dr.pan : vh_n((uint32_t)pp); }
+static int mix_mid(int p, int pp) { return MIX_DR(p) ? fmc_dr.pan == 50u : st.v[pp] == 50u; }
+#else
+#define mix_lv(p) vh_n((uint32_t)(p))
+#define mix_pan(p, pp) vh_n((uint32_t)(pp))
+#define mix_mid(p, pp) (st.v[pp] == 50u)
 #endif
 
 static void mixer(void)
@@ -3402,6 +3525,9 @@ static void mixer(void)
 #if FRS_MIDI_OUT
     m[4] = rin.lvl;                      /* (RETURN's: the computer's, card #172) */
 #endif
+#if FMC_CONDUCTOR
+    m[3] = frasil_drums_meter();         /* (K4 the DRUMS': their meter, not the delay's) */
+#endif
     for (i = 0; i < mix_n(); i++) {
         int ret = i == 4u, p = ret ? 0 : PAGES[PG_MIXER].p[i], hot = ret ? 0 : touched_now() && fm.touched == p;
         int32_t x = mix_x(i), h = MIX_BOT - MIX_TOP, y, dx, yl, yu = MIX_BOT - 100 * h / 127, ym;
@@ -3410,9 +3536,9 @@ static void mixer(void)
 #if FRS_MIDI_OUT
         if (ret)
             hot = mix_ret_hot();
-        yl = MIX_BOT - (ret ? (int32_t)mout.ret : (int32_t)vh_n((uint32_t)p)) * h / 127;
+        yl = MIX_BOT - (ret ? (int32_t)mout.ret : (int32_t)mix_lv(p)) * h / 127;
 #else
-        yl = MIX_BOT - (int32_t)vh_n((uint32_t)p) * h / 127;
+        yl = MIX_BOT - (int32_t)mix_lv(p) * h / 127;
 #endif
         for (y = ret ? yu : MIX_TOP; y <= MIX_BOT; y += 2)   /* the track (RETURN's to its most) */
             bl(x, y, C_STEEL, 32);
@@ -3431,12 +3557,12 @@ static void mixer(void)
             badge(x, 168, ret ? CN_BADGE_ALGO : (char)('1' + i), !ret);
         if (i < MIX_PANS) {                       /* its PAN above it: a short scale, the centre ticked, a dot */
             int pp = P_PN_DRONE + (int)i, ph = touched_now() && fm.touched == pp;
-            int32_t xp = x + ((int32_t)vh_n((uint32_t)pp) - 50) * 11 / 50;
+            int32_t xp = x + ((int32_t)mix_pan(p, pp) - 50) * 11 / 50;
             for (dx = -11; dx <= 11; dx++)
                 bl(x + dx, 38, C_STEEL, 32);
             bl(x, 37, C_SLATE, 32);
             bl(x, 39, C_SLATE, 32);
-            cv_rect(xp - 1, 37 - oy, 3, 3, ph ? C_LAMP : st.v[pp] == 50u ? C_SLATE : c);
+            cv_rect(xp - 1, 37 - oy, 3, 3, ph ? C_LAMP : mix_mid(p, pp) ? C_SLATE : c);
         }
     }
 }
@@ -3460,6 +3586,23 @@ static void mixer_footer(void)
         }
 #endif
         q = PAGES[PG_MIXER].p[i];
+#if FMC_CONDUCTOR
+        if (MIX_DR(q)) {                 /* K4: the DRUMS' LEVEL, or their PAN while OCT- is held */
+            char t[28];
+            t[0] = 0;
+            fmc_k_text(pans ? CK_DPAN : CK_DBUS, t);
+            w = 15 + text_tw(&FONT_XS, "DRUMS", 0);
+            x0 = x - w / 2;
+            if (n > 4u)
+                text_c(x, 177, &FONT_XS, "DRUMS", C_MIST, 0);
+            else {
+                badge(x0 + 6, 184, (char)('1' + i), 1);
+                text_t(x0 + 15, 177, &FONT_XS, "DRUMS", C_MIST, 0);
+            }
+            cv_text(x - text_w(&FONT_M, t) / 2, 192 - oy, &FONT_M, t, mix_col(i));
+            continue;
+        }
+#endif
         p = pans && i < MIX_PANS ? P_PN_DRONE + (int)i : q;
         hot = touched_now() && fm.touched == p;
         w = 15 + text_tw(&FONT_XS, PD[q].name, 0);
@@ -3760,6 +3903,79 @@ static void no_arp(void)
     text_c(120, 126, &FONT_XS, "FOR DRONE", C_SLATE, 2);
 }
 
+#if FMC_CONDUCTOR
+/* SEQ on ARP (step 3b): the arp's notes are the chord's, its rhythm ARP CLOCK's PATTERN */
+static void no_seq_arp(void)
+{
+    text_c(120, 96, &FONT_B, "NOT AVAILABLE", C_MIST, 2);
+    text_c(120, 118, &FONT_XS, "FOR ARP", C_SLATE, 2);
+    text_c(120, 140, &FONT_XS, "ITS RHYTHM: ARP CLOCK, PATTERN", C_SLATE, 2);
+}
+
+/* BASS SEQ's and MELODY SEQ's strip (step 3b): the pattern, 16 columns, those past STEPS slate. A note a line at its
+ * NOTE's height (the lowest to highest, at least 8 apart), a mark where it starts (taller the louder), on over its
+ * LENGTH; a rest nothing. The step playing bright, the playhead's column lit; SEQ OFF, all slate; on SEQ II the step
+ * edited, a line under it */
+static void fmc_seq_scope(uint32_t ti, int edit)
+{
+    const cn_track_t *r = &fmc_proj.track[ti % CN_TRACKS];
+    uint16_t lit = ti == CN_T_BASS ? C_LAMP : C_MIDI_TRACK;
+    int32_t top = 44, bot = 76, bed = 86, lo = 127, hi = -128, pos = cn_track_pos((int)ti), i, j, x, y;
+    int32_t n = r->steps ? r->steps : 1;
+    for (i = 0; i < n; i++)
+        if (r->step[i].gate) {
+            lo = r->step[i].value < lo ? r->step[i].value : lo;
+            hi = r->step[i].value > hi ? r->step[i].value : hi;
+        }
+    if (hi < lo) {
+        lo = 0;
+        hi = 8;
+    }
+    if (hi - lo < 8) {
+        int32_t m = (hi + lo) / 2;
+        lo = m - 4;
+        hi = m + 4;
+    }
+    hline(ML, MR, bed, C_STEEL);         /* the bed */
+    for (i = 0; i < CN_STEPS; i++) {
+        int32_t x0 = ML + i * (MR - ML) / CN_STEPS;
+        bl(x0, bed - 1, C_SLATE, 32);
+        bl(x0, bed + 1, C_SLATE, 32);
+        if (i == n)                      /* the end of what plays, dotted */
+            for (j = top - 4; j <= bed; j += 2)
+                bl(x0, j, C_SLATE, 24);
+        if (pos == i)                    /* the step playing: its column */
+            for (x = x0 + 1; x < ML + (i + 1) * (MR - ML) / CN_STEPS; x++)
+                cv_rect(x, top - 6 - oy, 1, bed - top + 6, mix565(C_BG, lit, 5));
+    }
+    for (i = 0; i < CN_STEPS; i++) {
+        const cn_step_t *p = &r->step[i];
+        int32_t in = i < n && !r->mute, len = p->len ? p->len : 1, x0, x1, play, a;
+        uint16_t col = in ? lit : C_SLATE;
+        if (!p->gate)
+            continue;
+        x0 = ML + i * (MR - ML) / CN_STEPS;
+        x1 = ML + (i + len > CN_STEPS ? CN_STEPS : i + len) * (MR - ML) / CN_STEPS;
+        y = bot - (p->value - lo) * (bot - top) / (hi - lo);
+        play = in && pos >= i && pos < i + len;
+        a = play ? 32 : in ? 22 : 12;
+        for (x = x0 + 1; x < x1 - 1; x++) {
+            bl(x, y, col, a);
+            bl(x, y + 1, col, a * 2 / 5);
+        }
+        {                                /* where it starts: taller the louder */
+            int32_t h = 1 + (p->vel ? p->vel : 100) * 4 / 127;
+            for (j = y - h; j <= y + h + 1; j++)
+                bl(x0 + 1, j, play ? C_WHITE : col, j == y ? 32 : play ? 20 : in ? 14 : 8);
+        }
+    }
+    if (edit) {                          /* the step edited */
+        int32_t c = fu.cur[ti % CN_TRACKS], x0 = ML + c * (MR - ML) / CN_STEPS, x1 = ML + (c + 1) * (MR - ML) / CN_STEPS;
+        cv_rect(x0 + 1, bed + 4 - oy, x1 - x0 - 1, 2, C_LAMP);
+    }
+}
+#endif
+
 #if FRS_LEAD
 /* LEAD's (card #144): its ARP and SEQ, NOT AVAILABLE FOR LEAD (its KEYS its own since card #194: keys_scope) */
 static void no_lead(void)
@@ -3994,7 +4210,11 @@ static void keys_scope(void)
     int32_t x, y, i;
 #if FRS_MIDI_OUT
     uint8_t mv[4];
+#if FRS_LEAD
     if (mout.sel || st.lead) {           /* (MIDI's, the LEAD's: their HARMONY and NOTES, HOLD) */
+#else
+    if (mout.sel) {                      /* (CONDUCTOR: no LEAD) */
+#endif
         uint32_t ni = mout.sel ? MD_KNOTES : MD_LNOTES;
         mv[0] = md[ni - 1u];
         mv[1] = md[ni];
@@ -4132,6 +4352,202 @@ static void save_what(void)
 }
 
 
+#if FMC_CONDUCTOR
+static void round_box(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c);
+/* CONDUCTOR's and SECTIONS' picture: the 16 slots, four rows of four, each its chord as written (OFF: a dash). The one
+ * playing lit, the one edited framed; on SECTIONS the section edited's slots bright, the others dim, a mark at its
+ * first */
+static void fmc_grid(void)
+{
+    const cn_chord_t *now = cn_current();
+    uint32_t i, j, st0 = (uint32_t)fmc_sec_start(fu.sec), len = fmc_proj.section[fu.sec].length;
+    int secs = fm.page == PG_CN2;
+    for (i = 0; i < CN_SLOTS; i++) {
+        const cn_slot_t *s = &fmc_proj.slot[i];
+        int32_t x = ML + (int32_t)(i % 4u) * 53, y = 35 + (int32_t)(i / 4u) * 15;
+        int in = !secs || (i + CN_SLOTS - st0) % CN_SLOTS < len, play = now && now->slot == (int)i;
+        char t[16];
+        uint16_t c = !s->len ? C_SLATE : play ? C_BG : in ? C_FOG : C_SLATE;
+        if (play)
+            cv_rect(x + 1, y + 1 - oy, 50, 12, C_ICE);
+        if (i == fu.slot)                /* (HARMONY recording: red, where the next chord goes) */
+            round_box(x, y, 52, 14, fu.rec && (fm.page == PG_CHARM || fm.page == PG_CHARM2) ? C_RED : C_LAMP);
+        t[0] = 0;
+        if (s->len) {
+            text_cat(t, FMC_NOTE[s->root % 12u]);
+            text_cat(t, FMC_SHORT[s->type % HM_TYPES]);
+        } else
+            text_cat(t, "-");
+        for (j = 0; t[j] && text_tw(&FONT_XS, t, 0) > 46; j++)   /* (a long one cut to its cell) */
+            t[strlen_(t) - 1u] = 0;
+        text_t(x + 4, y + 1, &FONT_XS, t, c, 0);
+        if (secs && i == st0 % CN_SLOTS)   /* (the section's first slot: a mark at its left) */
+            cv_rect(x - 3, y + 2 - oy, 2, 10, C_LAMP);
+    }
+}
+
+/* the drums' pages (step 6): their pattern, a row a voice (BD at the top), 16 columns; a hit a block, an accent
+ * brighter, the steps past STEPS slate; the voice edited's row lit, its name at the left; the step playing a mark;
+ * DRUM SEQ: the step edited framed. A MUTEd voice's row dim */
+static void fmc_drum_grid(int edit)
+{
+    const int32_t x0 = ML + 6, w = (MR - x0) / 16, top = 51, rh = 6;
+    uint32_t v, i;
+    {                                    /* (the voice edited: its name, MUTEd or not, its hits) */
+        char t[40];
+        uint32_t n = 0;
+        for (i = 0; i < fmc_dr.steps; i++)
+            n += fmc_dr.gate[fu.dv % DR_VOICES] >> i & 1u;
+        t[0] = 0;
+        text_cat(t, FMC_DRV_SAY[fu.dv % DR_VOICES]);
+        text_cat(t, fmc_dr.mute >> (fu.dv % DR_VOICES) & 1u ? "  MUTED  " : "  ");
+        int_text((int32_t)n, t + strlen_(t));
+        text_cat(t, n == 1u ? " HIT" : " HITS");
+        text_t(ML, 36, &FONT_XS, t, C_MIST, 1);
+    }
+    for (v = 0; v < DR_VOICES; v++) {
+        int32_t y = top + (int32_t)v * rh;
+        int on = v == fu.dv % DR_VOICES, muted = fmc_dr.mute >> v & 1u;
+        if (on) {
+            cv_rect(ML, y - oy - 1, MR - ML, rh, C_HAZE);
+            cv_rect(ML, y - oy - 1, 3, rh, C_LAMP);
+        }
+        for (i = 0; i < 16u; i++) {
+            int32_t x = x0 + (int32_t)i * w;
+            uint16_t c;
+            if (i >= fmc_dr.steps)
+                c = C_STEEL;
+            else if (fmc_dr.gate[v] >> i & 1u)
+                c = muted ? C_SLATE : fmc_dr.acc[v] >> i & 1u ? C_LAMP : C_FOG;
+            else
+                c = (i & 3u) ? C_STEEL : C_SLATE;
+            if (fmc_dr.gate[v] >> i & 1u && i < fmc_dr.steps)
+                cv_rect(x, y - oy, w - 2, rh - 2, c);
+            else
+                cv_rect(x + w / 2 - 1, y - oy + rh / 2 - 2, 2, 2, c);
+        }
+    }
+    if (fu.dpos >= 0)                    /* (the step playing) */
+        cv_rect(x0 + fu.dpos * w, top + DR_VOICES * rh - oy, w - 2, 2, C_ICE);
+    if (edit) {                          /* (the step edited) */
+        int32_t x = x0 + (int32_t)fu.dstep * w, y = top + (int32_t)(fu.dv % DR_VOICES) * rh;
+        cv_rect(x - 1, y - oy - 1, w, 1, C_LAMP);
+        cv_rect(x - 1, y - oy + rh - 2, w, 1, C_LAMP);
+        cv_rect(x - 1, y - oy - 1, 1, rh, C_LAMP);
+        cv_rect(x + w - 2, y - oy - 1, 1, rh, C_LAMP);
+    }
+}
+
+/* BASS FILTER's picture (step 6): the envelope on the cutoff, up (or down, AMOUNT below 0) over ATTACK, DECAY to
+ * SUSTAIN, held, then the amp's RELEASE; its times drawn to one scale (5 s across) */
+static void fmc_bf_scope(void)
+{
+    const int32_t mid = fmc_bf[0] < 0 ? 52 : 92, h = 38, x1 = MR;
+    float ta = 0.001f * fm_powf(2000.0f, (float)fmc_bf[1] * 0.01f), td = 0.01f * fm_powf(500.0f, (float)fmc_bf[2] * 0.01f);
+    float sus = (float)fmc_bf[3] * 0.01f, amt = (float)fmc_bf[0] * 0.01f, span = ta + 2.5f * td + 0.1f;
+    int32_t x;
+    cv_rect(ML, mid - oy, MR - ML, 1, C_STEEL);
+    for (x = ML; x < x1; x += 2) {
+        float t = (float)(x - ML) / (float)(x1 - ML) * span, e;
+        int32_t y;
+        if (t < ta)
+            e = t / ta;
+        else
+            e = sus + (1.0f - sus) * fm_expf(-3.0f * (t - ta) / td);
+        y = (int32_t)(amt * e * (float)h);
+        if (y > 0)
+            cv_rect(x, mid - y - oy, 2, y, amt ? C_LAMP : C_SLATE);
+        else if (y < 0)
+            cv_rect(x, mid - oy, 2, -y, C_ICE);
+    }
+    text_t(ML, 37, &FONT_XS, fmc_bf[0] ? "CUTOFF ENVELOPE" : "CUTOFF ENVELOPE: AMOUNT 0, OFF", C_MIST, 1);
+}
+
+/* DRUM BUS's picture: DRIVE's curve (drums.c's tanh, drawn to fill its box: its knee, not its level), the straight
+ * line at 0; PAN a dot on a short scale under it */
+static void fmc_dbus_scope(void)
+{
+    const int32_t cx = (ML + MR) / 2, cy = 66, hw = 60, hh = 22;
+    float dv = (float)fmc_dr.drive * 0.01f, dk = 1.0f + 15.0f * dv * dv, n = fm_tanhf(dk);
+    int32_t x, xp;
+    cv_rect(cx - hw, cy - oy, 2 * hw, 1, C_STEEL);
+    cv_rect(cx, cy - hh - oy, 1, 2 * hh, C_STEEL);
+    for (x = -hw; x < hw; x += 2) {
+        float u = (float)x / (float)hw;
+        int32_t y = (int32_t)(fm_tanhf(u * dk) / n * (float)hh);
+        cv_rect(cx + x, cy - y - oy, 2, 2, RGB(236, 196, 72));
+    }
+    text_t(ML, 37, &FONT_XS, fmc_dr.drive ? "DRIVE CURVE" : "DRIVE CURVE: 0, CLEAN", C_MIST, 1);
+    xp = cx + ((int32_t)fmc_dr.pan - 50) * hw / 50;
+    cv_rect(cx - hw, 96 - oy, 2 * hw, 1, C_STEEL);
+    cv_rect(xp - 1, 94 - oy, 3, 5, fmc_dr.pan == 50u ? C_SLATE : RGB(236, 196, 72));
+}
+
+/* LIBRARY's picture: the progression's key and tempo, its chords as written, a row of them at a time */
+static void fmc_lib(void)
+{
+    if (fu.libk == 1u || fu.libk == 2u) {   /* (BASS's, MELODY's: the pattern, its 16 steps: a note's height, its length) */
+        const pat_t *q = fu.libk == 1u ? &BASS_LIB[fu.pat[0] % BASS_LIB_N] : &MEL_LIB[fu.pat[1] % MEL_LIB_N];
+        char u[40];
+        int32_t j, lo = 99, hi = -99;
+        u[0] = 0;                        /* (its place in the list, its name: no styles since 2026-12-09) */
+        int_text((fu.libk == 1u ? fu.pat[0] % BASS_LIB_N : fu.pat[1] % MEL_LIB_N) + 1, u);
+        text_cat(u, "/");
+        fmc_int_cat(fu.libk == 1u ? BASS_LIB_N : MEL_LIB_N, u);
+        text_cat(u, "  ");
+        text_cat(u, q->name);
+        text_t(ML, 37, &FONT_XS, u, C_MIST, 1);
+        for (j = 0; j < 16; j++)
+            if (q->step[3 * j]) {
+                int32_t v = (int32_t)q->step[3 * j + 1] - 64;
+                lo = v < lo ? v : lo;
+                hi = v > hi ? v : hi;
+            }
+        for (j = 0; j < 16; j++) {
+            int32_t cx = ML + j * ((MR - ML) / 16), cw = (MR - ML) / 16 - 2;
+            cv_rect(cx, 92 - oy, cw, 1, C_SLATE);
+            if (q->step[3 * j]) {
+                int32_t v = (int32_t)q->step[3 * j + 1] - 64, len = q->step[3 * j + 2];
+                int32_t yy = 86 - (hi > lo ? (v - lo) * 32 / (hi - lo) : 16);
+                int32_t ww = len * ((MR - ML) / 16) - 2;
+                if (cx + ww > MR)
+                    ww = MR - cx;
+                cv_rect(cx, yy - oy, ww, 4, C_FOG);
+            }
+        }
+        return;
+    }
+    if (fu.libk == 3u) {
+        text_t(ML, 37, &FONT_XS, "DRUMS: none yet (step 6)", C_MIST, 1);
+        return;
+    }
+    const prog_t *g = &PROGS[fu.lib % PROGS_N];
+    char t[40];
+    int32_t x = ML, y = 52, k;
+    t[0] = 0;
+    text_cat(t, FMC_NOTE[g->key % 12u]);
+    text_cat(t, g->minor ? " minor  " : " major  ");
+    int_text((int32_t)g->bpm, t + strlen_(t));
+    text_cat(t, " BPM  ");
+    int_text((int32_t)g->n, t + strlen_(t));
+    text_cat(t, g->n == 1u ? " chord" : " chords");
+    text_t(ML, 37, &FONT_XS, t, C_MIST, 1);
+    for (k = 0; k < (int32_t)g->n && y < 96; k++) {
+        const unsigned char *s = g->slot + 4 * k;
+        t[0] = 0;
+        text_cat(t, FMC_NOTE[s[0] % 12u]);
+        text_cat(t, FMC_SHORT[s[1] < HM_TYPES ? s[1] : 0u]);
+        if (x > ML && x + text_tw(&FONT_S, t, 0) > MR) {
+            x = ML;
+            y += 16;
+            if (y >= 96)
+                break;
+        }
+        x = text_t(x, y, &FONT_S, t, C_FOG, 0) + 10;
+    }
+}
+#endif
+
 static void middle(float t)
 {
 #if defined PLAT_HOST && !defined PLAT_WEB
@@ -4170,10 +4586,14 @@ static void middle(float t)
             text_t(x0 + BADGE_W, 36, &FONT_XS, nm, C_MIST, 3);
         }
         if (p == P_KB && !mk) {          /* TRACK: its name, a step each track (DRONE .. LEAD, MIDI: card #164) */
-            uint32_t n = PD[P_KB].max + 1u + FRS_MIDI_OUT, at = MOUT_SEL() ? n - 1u : st.v[P_KB];
+            uint32_t n = PD[P_KB].max + 1u + FRS_MIDI_OUT + (fmc_armed ? 1u : 0u),
+                     at = FMC_DRSEL() ? n - 1u : MOUT_SEL() ? PD[P_KB].max + 1u : st.v[P_KB];
+            if (FMC_DRSEL())
+                text_c(120, 52, &FONT_L, "DRUMS", C_FOG, 0);
+            else
 #if FRS_MIDI_OUT
             if (mout.sel)
-                text_c(120, 52, &FONT_L, "MIDI", C_FOG, 0);
+                text_c(120, 52, &FONT_L, fmc_armed ? "MELODY" : "MIDI", C_FOG, 0);
             else
 #endif
                 value_big(120, 52, p, 200, &FONT_L, C_FOG, 1);
@@ -4205,6 +4625,28 @@ static void middle(float t)
     } else {                             /* an edit page: the river as a strip above the grid */
         if (fm.page == PG_MASTER)
             gr_meter();
+#if FMC_CONDUCTOR
+        else if (fm.page == PG_CN || fm.page == PG_CN2)
+            fmc_grid();
+        else if (fm.page == PG_CNLIB)
+            fmc_lib();
+        else if (fm.page == PG_CHARM || fm.page == PG_CHARM2)
+            fmc_grid();
+        else if (fm.page == PG_NOSEQ)
+            no_arp();
+        else if (fm.page == PG_ASEQ)
+            no_seq_arp();
+        else if (fm.page == PG_CBSEQ || fm.page == PG_CBSEQ2)
+            fmc_seq_scope(CN_T_BASS, fm.page == PG_CBSEQ2);
+        else if (fm.page == PG_DBUS)
+            fmc_dbus_scope();
+        else if (fm.page >= PG_DKIT && fm.page <= PG_DSQ)
+            fmc_drum_grid(fm.page == PG_DSQ);
+        else if (fm.page == PG_BFENV)
+            fmc_bf_scope();
+        else if (fm.page == PG_CMSEQ || fm.page == PG_CMSEQ2)
+            fmc_seq_scope(CN_T_MELODY, fm.page == PG_CMSEQ2);
+#endif
         else if (fm.page >= PG_LFO1 && fm.page <= PG_LFO3T)
             lfo_scope(fm.page >= PG_LFO3 ? 2u : fm.page >= PG_LFO2 ? 1u : 0u);
         else if (fm.page >= PG_SEQ && fm.page <= PG_SEQ3)
@@ -4371,6 +4813,9 @@ static void footer(void)
 #else
         if (PAGES[fm.page].button == B_SEQ || (PAGES[fm.page].button == B_ARP && fm.page != PG_NOARP))
 #endif
+#if FMC_CONDUCTOR
+            if (!fmc_armed)              /* (the conductor's tracks: STACK is FRASIL's keys', not theirs) */
+#endif
             stack_tag();
     }
     band_blit(R3);
@@ -4378,7 +4823,11 @@ static void footer(void)
 
 /* ---------------------------------------------------------- the logo --- */
 #define LOGO_X ((240 - (int32_t)LOGO_W) / 2)
+#if FMC_CONDUCTOR
+#define LOGO_Y ((240 - (int32_t)LOGO_H) / 2)   /* CONDUCTOR: the logo in the middle, plainly */
+#else
 #define LOGO_Y 126                        /* its waterline at 146: some 60 % sky, the rest water */
+#endif
 #define C_SEA RGB(52, 128, 236)          /* the logo's lower half, deep in the water */
 
 /* what is playing, for the logo's screen: how much sounds, how hard it is pressed, how loud it comes out */
@@ -4582,6 +5031,36 @@ static void logo_draw(float out, float t)
     }
 }
 
+#if FMC_CONDUCTOR
+/* CONDUCTOR's logo screen: black, the logo in the middle as drawn (white, its 16 levels), the version top right.
+ * (FRASIL's sky, water, granules and words: its own, the #else) */
+static void logo_scene(float t, int still)
+{
+    int32_t b, x, y;
+    (void)t;
+    (void)still;
+    for (b = 0; b < 2; b++) {
+        int32_t y0, y1;
+        band(b ? 144 : 0, b ? 96 : 144);
+        y0 = oy - LOGO_Y > 0 ? oy - LOGO_Y : 0;
+        y1 = oy + (int32_t)cv_h - LOGO_Y < (int32_t)LOGO_H ? oy + (int32_t)cv_h - LOGO_Y : (int32_t)LOGO_H;
+        for (y = y0; y < y1; y++)
+            for (x = 0; x < (int32_t)LOGO_W; x++) {
+                uint32_t i = logo_px(x, (uint32_t)y);
+                if (i)
+                    bl(LOGO_X + x, LOGO_Y + y, C_WHITE, (int32_t)(i * 32u / 15u));
+            }
+        {                                /* the version, top right ("DEV" but for a release) */
+            char v[16] = {0};
+            if (APP_VERSION[0] >= '0' && APP_VERSION[0] <= '9')
+                text_cat(v, "v");
+            text_cat(v, APP_VERSION);
+            text_r(MR, 10, &FONT_XS, v, C_MIST, 1);
+        }
+        band_lcd((uint32_t)oy);
+    }
+}
+#else
 /* the whole screen in two bands: the sky's granules and the water behind, the glints around, the site up in the sky,
  * the logo, the tagline under it, the author at the bottom. still: the splash, before anything plays */
 static void logo_scene(float t, int still)
@@ -4621,6 +5100,8 @@ static void logo_scene(float t, int still)
         band_lcd((uint32_t)oy);          /* (a viewer mirroring: in turning slices, as the pages' bands) */
     }
 }
+
+#endif
 
 /* power-on, before the engine: the same, still */
 void app_splash(void)
@@ -4665,12 +5146,12 @@ typedef struct {
 #endif
 static const char *const HELP_TITLE[HELP_PAGES] = {"BUTTONS", "BUTTONS", "BUTTONS", "ENCODERS", "KEYS"};
 static const help_t HELP[HELP_PAGES][4] = {
-    {{H_BTN, B_FX, "GENERATIVE FX", CN_FX, "AGAIN: CLOUD, PUMP / HOLD: FREEZE"},
+    {{H_BTN, B_FX, "DELAY", CN_FX, "AGAIN: DELAY II, SEND, FILTER / HOLD: FREEZE"},
      HELP_SEL,
      {H_BTN, B_ENV, "ENVELOPE", CN_ENV, "HOLD: SWELL"}, {H_BTN, B_LFO, "LFO 1, 2, 3", CN_LFO, "AGAIN: NEXT PAGE / HOLD + K: ROUTE"}},
     {{H_BTN, B_EDIT, "SOUND PAGES", CN_EDIT, "HOLD + KEY: JUMP / " CN_OCTDN " +: COMPARE"},
-     {H_BTN, B_GLO, "GLOBAL", CN_GLO, "AGAIN: MIDI / HOLD + CC: LEARN"},
-     {H_BTN, B_HOME, "KEYS, MIXER", CN_HOME, "AGAIN: NEXT PAGE / HOLD: HELP"},
+     {H_BTN, B_GLO, "MIXER, GLOBAL", CN_GLO, "AGAIN: GLOBAL, MIDI / HOLD + CC: LEARN"},
+     {H_BTN, B_HOME, "PROGRESSION", CN_HOME, "AGAIN: PROGRESSION II, LIBRARY / HOLD: HELP"},
      {H_BTN, B_SAVE, "LOAD, SAVE", CN_SAVE, "HOLD + KEY: LOAD / + " CN_REC ": STORE"}},
     {{H_BTN, B_ARP, "ARPEGGIO", CN_ARP, "HOLD: LATCH"}, {H_BTN, B_SEQ, "SEQUENCE", CN_SEQ, "HOLD: STACK"},
      {H_BTN, B_PLAY, "START, STOP", CN_PLAY, "TWICE OR HOLD: RELEASE ALL"},
@@ -5718,9 +6199,55 @@ static void ui_frame(void)
         s3 = sig_add(s3, st.v[P_PN_DRONE] | st.v[P_PN_BASS] << 7 | (uint32_t)st.v[P_PN_GLINT] << 14 |
                              (uint32_t)st.v[P_PN_CLOUD] << 21 | (uint32_t)b_held(B_OCTDN) << 28 |
                              (uint32_t)MIX_RET() << 29);
+#if FMC_CONDUCTOR
+    if (fm.page == PG_MIXER || fm.page == PG_DBUS)   /* (K4 the DRUMS': their LEVEL, PAN; DRUM BUS's four) */
+        s3 = sig_add(s3, fmc_dr.bus | (uint32_t)fmc_dr.pan << 7 | (uint32_t)fmc_dr.drive << 14 |
+                             (uint32_t)fmc_dr.send << 21 | (uint32_t)(fmc_dr.tone & 15u) << 28);
+#endif
 #if FRS_LEAD
     if (fm.page == PG_NUAGE3)            /* (CLOUD III's K4, OCT- held: the cloud's PAN) */
         s3 = sig_add(s3, st.v[P_PN_CLOUD] | (uint32_t)cloud_pan_shown() << 8);
+#endif
+#if FMC_CONDUCTOR
+    if ((fm.page >= PG_CN && fm.page <= PG_CNLIB) || fm.page == PG_CHARM || fm.page == PG_CHARM2) {   /* (CONDUCTOR's:
+                                          * the playlist, the one playing, what is turned) */
+        const cn_chord_t *c = cn_current();
+        s3 = sig_add(s3, fu.slot | (uint32_t)fu.sec << 4 | (uint32_t)fu.lib << 8 |
+                             (uint32_t)(c ? c->slot + 1 : 0) << 16 | (uint32_t)fu.k << 21 |
+                             (uint32_t)fmc_hot(fu.k) << 25 | (uint32_t)(fu.loaded && now - fu.loaded < 1500u) << 26);
+        s3 = sig_add(s3, fu.libk | (uint32_t)fu.pat[0] << 4 | (uint32_t)fu.pat[1] << 12);
+        for (i = 0; i < CN_SLOTS; i++)
+            s3 = sig_add(s3, fmc_proj.slot[i].root | (uint32_t)fmc_proj.slot[i].type << 4 |
+                                 (uint32_t)fmc_proj.slot[i].len << 9 | (uint32_t)(uint8_t)fmc_proj.slot[i].voicing << 24);
+        for (i = 0; i < CN_SECTIONS; i++)
+            s3 = sig_add(s3, (uint8_t)fmc_proj.section[i].start | (uint32_t)fmc_proj.section[i].length << 8);
+    }
+    if (fmc_armed) {                    /* (the knobs step 2 and 3 brought: PLAYS, KEY, the arp's and each track's, on their pages) */
+        const uint8_t *b = (const uint8_t *)&fmc_proj.arp;
+        s3 = sig_add(s3, fmc_proj.plays | (uint32_t)fmc_proj.key << 8 | (uint32_t)(uint8_t)fmc_proj.arp_octave << 16);
+        s3 = sig_add(s3, (uint32_t)(uint8_t)fmc_proj.transpose | (uint32_t)(uint8_t)fmc_proj.colour << 8 |
+                             (uint32_t)fmc_proj.degree << 16 | (uint32_t)fmc_proj.jump << 24);   /* (step 4: HARMONY II) */
+        s3 = sig_add(s3, fu.rec);
+        for (i = 0; i < sizeof fmc_proj.arp; i++)
+            s3 = sig_add(s3, b[i]);
+        b = (const uint8_t *)fmc_proj.track;
+        for (i = 0; i < sizeof fmc_proj.track; i++)
+            s3 = sig_add(s3, b[i]);
+        for (i = 0; i < CN_TRACKS; i++)   /* (step 3b: the step edited, the one playing, ROTATE's and OFFSET's) */
+            s3 = sig_add(s3, fu.cur[i] | (uint32_t)(uint8_t)fu.rot[i] << 8 | (uint32_t)(uint8_t)fu.off[i] << 16 |
+                                 (uint32_t)(cn_track_pos((int)i) & 31) << 24);
+    }
+#endif
+#if FMC_CONDUCTOR
+    s3 = sig_add(s3, fmc_drsel);         /* (step 6: DRUMS selected: the header's name and colour) */
+    if (fm.page >= PG_BFENV && fm.page <= PG_DBUS) {   /* (the drums' pages, BASS FILTER: theirs, the step playing) */
+        const uint8_t *b = (const uint8_t *)&fmc_dr;
+        for (i = 0; i < sizeof fmc_dr; i++)
+            s3 = sig_add(s3, b[i]);
+        s3 = sig_add(s3, fu.dv | (uint32_t)fu.dstep << 8 | (uint32_t)(uint8_t)fu.dpos << 16);
+        s3 = sig_add(s3, (uint32_t)(uint8_t)fmc_bf[0] | (uint32_t)(uint8_t)fmc_bf[1] << 8 |
+                             (uint32_t)(uint8_t)fmc_bf[2] << 16 | (uint32_t)(uint8_t)fmc_bf[3] << 24);
+    }
 #endif
     if (page_shape(fm.page) >= 0)        /* (an ENV page's K1, OCT- held: its ATTACK SHAPE; the strip's ATTACK with it) */
         s3 = sig_add(s3, (uint32_t)shape_line() | (uint32_t)shape_shown() << 1 | (uint32_t)shape_hot() << 2);

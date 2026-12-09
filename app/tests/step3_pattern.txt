@@ -1,0 +1,29 @@
+# Step 3: the arp's PATTERN (ARP CLOCK's K4) leaves its rests out, and its cell is drawn again when it is turned
+# (the screen's signature carries the arp's and the tracks' settings). From the start preset (Soul Ballad, C minor 7).
+#   app/build/host/conductor_host app/tests/step3_pattern.txt OUTDIR
+keysstay 1
+listen
+wait 600
+tap HOME
+wait 300
+turn SELECT 1
+wait 300
+tap ARP
+wait 300
+tap ARP
+wait 300
+said ARP CLOCK (2/2). CLOCK 1/16, FEEL STRAIGHT, SWING 50%, PATTERN EVERY
+expect fmcarp >-1
+tap PLAY
+wait 2000
+tap PLAY
+expect fmcarp 13
+# pattern 6 (0x1f1f): 10 steps of 16
+turn K4 6
+wait 300
+said PATTERN 6
+shot pattern6.png
+tap PLAY
+wait 2000
+tap PLAY
+expect fmcarp 10

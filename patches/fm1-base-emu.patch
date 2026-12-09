@@ -1,0 +1,91 @@
+diff --git a/web/emu/index.html b/web/emu/index.html
+index 697cf5a..a45f79b 100644
+--- a/web/emu/index.html
++++ b/web/emu/index.html
+@@ -95,7 +95,8 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
+ </div>
+ <p id="panel-keys" class="sr">Tab moves through the knobs, the buttons, the black keys and the white keys. Arrow keys turn a knob,
+   Page Up and Page Down faster. Space or Enter holds a button or key down while you hold it; Shift and Enter keeps it down
+-  until you press it again (with a mouse: Shift-click or right-click).</p>
++  until you press it again (with a mouse: Shift-click or right-click). OCT- and OCT+ stay down after a click until
++  the next click, so OCT- works as shift with a mouse; two clicks with nothing between change the octave.</p>
+ 
+ <div class="bar">
+   <span id="status" role="status">Off. Sound starts when you switch it on.</span>
+@@ -105,6 +106,8 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
+   <span class="cpu" id="cpu"></span>
+   <button id="session" type="button" aria-describedby="session-why">Copy session</button>
+   <span id="session-why" class="sr">Copy what you played as a script for the simulator, to report a problem</span>
++  <button id="export" type="button" aria-describedby="export-why">Save memory to file</button>
++  <span id="export-why" class="sr">Download what the emulator keeps (scenes, the playlist, settings) as a file</span>
+   <button id="reset" type="button" aria-describedby="reset-why">Factory reset</button>
+   <span id="reset-why" class="sr">Forget what was saved and start again from the factory settings</span>
+ </div>
+@@ -188,7 +191,11 @@ WHITE_K.forEach((n) => hit(keys[n], gWhite, { role: "button", "aria-label": keys
+ // ---------------------------------------------------------------- state and input
+ let node = null, gain = null, btnMask = 0, keyMask = 0, latched = 0, keyLatched = 0;   // latched: held down until pressed again
+ const btnHeldBy = new Map(), keyHeldBy = new Map();      // pointer / key id -> bit
+-function send(m) { if (node) node.port.postMessage(m); }
++let octBits = 0, octActs = 0;              // OCT- and OCT+'s bits; what else was sent (a turn, a key, another button)
++function send(m) {
++  if (m.type !== "buttons" || ((m.mask ^ btnMask) & ~octBits)) octActs++;
++  if (node) node.port.postMessage(m);
++}
+ /* the session as the host simulator's script (base/host/plat_host.c): waits in the device's ms, keys and buttons as
+  * they went down and up, encoders as turned, the share of this computer's time as comments; copied to the clipboard */
+ function sessionScript(m) {
+@@ -220,7 +227,7 @@ function sessionScript(m) {
+ function syncButtons() {
+   let m = latched;
+   for (const b of btnHeldBy.values()) m |= 1 << b;
+-  if (m !== btnMask) { btnMask = m; send({ type: "buttons", mask: m }); }
++  if (m !== btnMask) { send({ type: "buttons", mask: m }); btnMask = m; }
+   for (const b of Object.values(buttons)) {
+     b.g.classList.toggle("held", !!(m & (1 << b.bit)));
+     b.g.classList.toggle("latched", !!(latched & (1 << b.bit)));
+@@ -241,10 +248,26 @@ function syncKeys() {
+   });
+ }
+ 
+-for (const b of Object.values(buttons)) {
++for (const [lbl, b] of Object.entries(buttons)) {
+   b.hit.addEventListener("contextmenu", (e) => e.preventDefault());
+   b.hit.addEventListener("pointerdown", (e) => {
+     e.preventDefault();
++    // OCT- and OCT+ toggle on a plain click: one is shift (held while a knob turns or a key plays), which one pointer
++    // cannot do while it clicks something else
++    if (lbl === "OCT-" || lbl === "OCT+") {
++      // a click keeps it down, the next lets it go. Nothing else between them: that was a tap (the octave), so after
++      // the long press (which changes nothing) a short one follows, as a finger's tap
++      const bit = 1 << b.bit;
++      octBits |= bit;
++      if (!(latched & bit)) { latched |= bit; octActs = 0; syncButtons(); return; }
++      latched &= ~bit;
++      syncButtons();
++      if (!octActs) setTimeout(() => {
++        latched |= bit; syncButtons();
++        setTimeout(() => { latched &= ~bit; syncButtons(); }, 60);
++      }, 50);
++      return;
++    }
+     if (e.shiftKey || e.button === 2) { latched ^= 1 << b.bit; syncButtons(); return; }
+     if (latched & (1 << b.bit)) { latched &= ~(1 << b.bit); syncButtons(); return; }
+     b.hit.setPointerCapture(e.pointerId);
+@@ -643,6 +666,17 @@ $("mute").addEventListener("click", () => {
+   if (gain) gain.gain.value = on ? 0 : 1;
+ });
+ $("session").addEventListener("click", () => send({ type: "log" }));
++$("export").addEventListener("click", () => {
++  let raw = "{}";
++  try { raw = localStorage.getItem(STORE_KEY) || "{}"; } catch {}
++  const a = document.createElement("a");
++  a.href = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
++  a.download = "emu-memory.json";
++  document.body.append(a);
++  a.click();
++  a.remove();
++  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
++});
+ $("reset").addEventListener("click", () => {
+   if ($("reset").dataset.armed) {
+     try { localStorage.removeItem(STORE_KEY); } catch {}

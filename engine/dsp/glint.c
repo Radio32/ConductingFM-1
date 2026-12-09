@@ -58,8 +58,8 @@ static glint_t sp[GLINT_NV];
 static int sounding;                     /* a glint sounded in the last glint_render (glint_delay: else its input is 0) */
 static uint32_t sp_age, sp_rng = 0x6C8E9CF5u;
 
-#define DL_N(fs) ((fs) <= 44100 ? 20480u : (uint32_t)(fs) * 20480u / 44100u + 16u)   /* each line,
-                                          * half-rate samples: 0.93 s (at the rate: dl_n, as long as the FM-1's at
+#define DL_N(fs) ((fs) <= 44100 ? 17664u : (uint32_t)(fs) * 17664u / 44100u + 16u)   /* each line,
+                                          * half-rate samples: 0.8 s (CONDUCTOR: 0.93 s before) (at the rate: dl_n, as long as the FM-1's at
                                           * 44.1 kHz: what a line left there, a while ago, read back the same) */
 #if BR_FS_CONST
 #define dl_n DL_N(44100)
@@ -467,7 +467,7 @@ static struct {
     float mix;
 } dly;
 
-_Static_assert(DL_N(BR_FS_MAX) >= BR_FS_MAX / 2u * 92u / 100u + 2u, "GLINT's delay holds its longest at BR_FS_MAX");
+_Static_assert(DL_N(BR_FS_MAX) >= BR_FS_MAX / 2u * 80u / 100u + 2u, "GLINT's delay holds its longest at BR_FS_MAX");
 
 static void delay_clear(void)
 {

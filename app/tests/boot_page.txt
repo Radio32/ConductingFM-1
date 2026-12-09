@@ -1,0 +1,15 @@
+# CONDUCTOR at power-on: the logo, then (untouched, 4 s) the CONDUCTOR page, not FRASIL's SOUND; HOME then PROGRESSION II, LIBRARY.
+# The playlist at start: LIBRARY's Soul Ballad (Misc), 16 chords a bar each, C minor, 92 BPM
+#   app/build/host/conductor_host app/tests/boot_page.txt OUTDIR
+keysstay 1
+listen
+wait 6000
+said PROGRESSION (1/3). SLOT 1, ROOT C, TYPE MINOR SEVEN, LENGTH 1 BAR
+expect fmcused 16
+expect fmctempo 92
+tap HOME
+wait 300
+said PROGRESSION II (2/3). SLOTS USED 16, PLAYS ENDLESS, KEY C MINOR, TEMPO 92 BPM
+tap HOME
+wait 300
+said LIBRARY (3/3). LIBRARY PROGRESSIONS, ENTRY SOUL BALLAD, LOAD TURN RIGHT TO LOAD

@@ -6,7 +6,19 @@
  * notes (silent while the move holds them, its chord sounding instead), GLINT's, the bass's, the LEAD's (moved along
  * the scale while they follow). Without a move each twin calls the DSP's own as it was called: the same samples. */
 #pragma once
-#include "frasil.h"                      /* (the DSP's own, declared before they are renamed) */
+#include "frasil.h"
+
+#ifndef FRS_CM_ALL                      /* CONDUCTOR: the FM-1 app's build (core.c without frasil_engine.h): the
+                                          * API's numbers here too, and no frs_view_t */
+#define FRS_CM_TYPES 10u
+#define FRS_CM_DRONE 1u
+#define FRS_CM_GLINT 2u
+#define FRS_CM_BASS 4u
+#define FRS_CM_LEAD 8u
+#define FRS_CM_MIDI 16u
+#define FRS_CM_ALL 31u
+#define FRS_CM_NO_VIEW 1
+#endif                      /* (the DSP's own, declared before they are renamed) */
 
 static void cm_note_on(int note, float vel);
 static void cm_note_off(int note);
@@ -41,4 +53,6 @@ static void cm_init(void);               /* (frs_init: no move, every track foll
 static void cm_tick(void);               /* a millisecond: a move waiting for the beat, the drones' glide */
 static void cm_drop(void);               /* no move (tr_reset's: a scene taken, PANIC, RELEASE ALL, CUT) */
 static void cm_zero(void);               /* forgotten, the sound left as it is (a running state loaded over it) */
+#ifndef FRS_CM_NO_VIEW
 static void cm_view(frs_view_t *v);
+#endif

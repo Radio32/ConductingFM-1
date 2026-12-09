@@ -1062,10 +1062,12 @@ int frs_lfo_target(uint32_t t) { return t >= 1u && t < NLFO_TGT && LFO_TGT[t] < 
 
 uint32_t frs_tracks_bits(uint32_t tracks)
 {
-    static const uint8_t TRK[7] = {FRS_TRK_DRONE | FRS_TRK_GLINT | FRS_TRK_BASS, FRS_TRK_DRONE, FRS_TRK_GLINT,
-                                   FRS_TRK_BASS, FRS_TRK_DRONE | FRS_TRK_GLINT, FRS_TRK_DRONE | FRS_TRK_BASS,
-                                   FRS_TRK_GLINT | FRS_TRK_BASS};   /* (params.c params_to_engine's) */
-    return TRK[tracks % 7u];
+    static const uint8_t TRK[10] = {FRS_TRK_DRONE | FRS_TRK_GLINT | FRS_TRK_BASS | FRS_TRK_DRUMS,
+                                    FRS_TRK_DRONE | FRS_TRK_GLINT | FRS_TRK_BASS, FRS_TRK_DRUMS, FRS_TRK_DRONE,
+                                    FRS_TRK_GLINT, FRS_TRK_BASS, FRS_TRK_DRONE | FRS_TRK_GLINT,
+                                    FRS_TRK_DRONE | FRS_TRK_BASS, FRS_TRK_GLINT | FRS_TRK_BASS,
+                                    FRS_TRK_BASS | FRS_TRK_DRUMS};   /* (params.c params_to_engine's) */
+    return TRK[tracks % 10u];
 }
 
 static int state_is(const uint8_t *in, uint32_t n)   /* "FRst", a version this engine reads */

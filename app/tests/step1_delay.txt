@@ -1,0 +1,77 @@
+# Step 1 (planning/navigation.html): the STEREO DELAY in CLOUD's place, its three FX pages (DELAY, DELAY II, DELAY
+# SEND), CLOUD SEND, GENERATIVE FX, DRONE SEQ and the drones' second pages gone, the drone's sequence and GENERATIVE
+# FX held off. Two takes of the conductor playing, the delay's return off, then up: the second rings on after STOP.
+#   app/build/host/conductor_host app/tests/step1_delay.txt OUTDIR
+keysstay 1
+listen
+setp 156 90
+wait 600
+expect fmcgone 0
+# a scene could bring them on: held off
+param 197 1
+param 124 60
+wait 100
+expect fmcoff 0
+# TIME on the beat: 1/8D at 120 BPM is 375 ms; 1/2 is 1 s, past 800 ms: halved, 500 ms
+param 20 7
+wait 100
+expect rvdelayms 375
+param 20 11
+wait 100
+expect rvdelayms 500
+# FX: DELAY first (GENERATIVE FX gone), then DELAY II, DELAY SEND, MASTER FILTER
+tap FX
+wait 300
+said DELAY (1/7). TIME 1/2, FEEDBACK
+shot delay.png
+tap FX
+wait 300
+said DELAY II (2/7). WIDTH 100, WOW
+shot delay2.png
+tap FX
+wait 300
+said DELAY SEND (3/7). DRONE SEND
+shot delay_send.png
+tap FX
+wait 300
+said MASTER FILTER
+# EDIT on DRONE: a page each kind
+tap EDIT
+wait 300
+said DRONE TONE
+tap EDIT
+wait 300
+said DRONE MOTION
+tap EDIT
+wait 300
+said CHOIR
+tap EDIT
+wait 300
+said PARTIALS
+tap EDIT
+wait 300
+said BREATH
+tap EDIT
+wait 300
+said DRONE TONE
+# the takes: 1/8D, feedback high, every send up; the return off, then full
+param 20 7
+param 21 100
+param 32 100
+param 43 100
+param 76 0
+tap HOME
+wait 300
+tap PLAY
+wait 3000
+tap PLAY
+wav dry.wav
+wait 3000
+wavstop
+param 76 127
+tap PLAY
+wait 3000
+tap PLAY
+wav wet.wav
+wait 3000
+wavstop

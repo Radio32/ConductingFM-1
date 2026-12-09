@@ -731,7 +731,7 @@ int main(void)
         check(!strcmp(t1, "LOFI SAT"), "  56: LOFI SAT (TAPE SAT till card #229)");
     }
     frs_param_text(P_FL_TRACKS, FRS_TRACKS_GLINT_BASS, t);
-    check(frs_tracks_bits(FRS_TRACKS_ALL) == 7u && frs_tracks_bits(FRS_TRACKS_DRONE) == FRS_TRK_DRONE &&
+    check(frs_tracks_bits(FRS_TRACKS_ALL) == 15u && frs_tracks_bits(FRS_TRACKS_DRONE) == FRS_TRK_DRONE &&
               frs_tracks_bits(FRS_TRACKS_BASS) == FRS_TRK_BASS &&
               frs_tracks_bits(FRS_TRACKS_DRONE_GLINT) == (FRS_TRK_DRONE | FRS_TRK_GLINT) &&
               frs_tracks_bits(FRS_TRACKS_GLINT_BASS) == (FRS_TRK_GLINT | FRS_TRK_BASS) && !strcmp(t, "GLINT+BASS"),

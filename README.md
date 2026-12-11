@@ -6,7 +6,7 @@
 Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py conducting.fwsc` (needs `mido` and
 `python-rtmidi`). Back up your FM-1 first: installing replaces the firmware on it.
 
-A chord conductor for the M-VAVE FM-1 by Kolbjørn Lyslo (Radio32), after Radio32's Conducting-Performer. Its audio
+A chord conductor for the M-VAVE FM-1 by Radio 32, after Radio32's Conducting-Performer. Its audio
 engine comes from [FRASIL](https://github.com/styvesgoupil/frasil) by Styves Goupil. A playlist of chords drives five tracks:
 
 - **Drone:** a pad of voices that glides into each chord.

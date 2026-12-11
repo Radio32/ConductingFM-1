@@ -198,7 +198,7 @@ void frasil_cloud_clear(void);                   /* the cloud emptied, the next 
  * (FRS_LEAD: the FM-1's and the SMK-37's) three steps more (card #144, admin #653: a heavy scene with the LEAD POLY,
  * 98 % at 5, LOFI TAPE on 106 %: every render over, every other half lost), the drone alone down to a voice (frasil.c
  * SHED_NV) */
-float frasil_drums_meter(void);          /* Conducting FM-1's DRUMS' recent peak, 0..1, as frasil_meters' (MIXER's K4) */
+float frasil_drums_meter(void);          /* ChordCompanion's DRUMS' recent peak, 0..1, as frasil_meters' (MIXER's K4) */
 #if FRS_LEAD
 #define FR_SHED_TOP 8
 #else

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2017-2018 Simon Kallweit (PER|FORMER: the arpeggiator)
  * Copyright 2026 Kolbjørn Lyslo
- * The Conducting FM-1's brain (conductor.h). The musical rules are Conducting-Performer's (commit 6ff61cb):
+ * The ChordCompanion's brain (conductor.h). The musical rules are Conducting-Performer's (commit 6ff61cb):
  * the chord's placement and voicing (ConductorTrack, Harmony::voicing), the follow modes
  * (NoteTrackEngine::followHarmony, snapToChordTone), density / magnet (NoteTrackEngine's WeightContext), SPREAD
  * (NoteTrackEngine::spreadPitch), the arpeggiator (ArpeggiatorEngine) and each track's clock, feel, swing and gate. */

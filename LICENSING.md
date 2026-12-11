@@ -1,12 +1,12 @@
 # Licensing
 
 Each source file carries an `SPDX-License-Identifier` header and its copyright lines. The source of this firmware is
-at https://github.com/Radio32/ConductingFM-1.
+at https://github.com/Radio32/ChordCompanion.
 
 | What | Licence | Where |
 | --- | --- | --- |
 | The app: sound settings, playing, pages, screen, saving, MIDI, its tools and tests, `build.sh` (but `app/presets.c`, below) | MIT, Copyright 2026 Kolbjørn Lyslo | `app/`, `build.sh` |
-| The conductor and its harmony model, ported from Conducting-Performer | MIT, Copyright 2017-2018 Simon Kallweit, Copyright 2026 Kolbjørn Lyslo | `conductor/` |
+| The chord engine and its harmony model, ported from Conducting-Performer | MIT, Copyright 2017-2018 Simon Kallweit, Copyright 2026 Kolbjørn Lyslo | `conductor/` |
 | The audio engine: the drones, the GLINT voice (the arp), the bass, the reverb and the master effects, from FRASIL by Styves Goupil, with the changes made here | MPL-2.0 (full text in [`LICENSE`](LICENSE)), Copyright (C) 2026 Styves Goupil; changes Copyright (C) 2026 Kolbjørn Lyslo | `engine/dsp/` |
 | The drum kit | MIT, Copyright 2026 Kolbjørn Lyslo | `engine/dsp/drums.c`, `drums.h` |
 | `engine/dsp/fastmath.h`, a copy of fm1-base's | MPL-2.0, Copyright (C) 2026 Charles Vestal | its header |

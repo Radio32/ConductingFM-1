@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Kolbjørn Lyslo
-"""Conducting FM-1's LIBRARY (2026-12-09): assets/LIBRARY.json, the library manager's file (docs/manager), as the C tables
+"""ChordCompanion's LIBRARY (2026-12-09): assets/LIBRARY.json, the library manager's file (docs/manager), as the C tables
 the firmware reads: the progressions (progs_lib.h) and the bass and melody patterns (pattern_lib.h). The FM-1 has no
 SD card: a new library is a new build. The build runs it (fm1.toml gen).
 
@@ -107,7 +107,7 @@ def write_pats(bass, mel, dst, src):
 def main(src, dst_progs, dst_pats):
     lib = json.load(open(src, encoding="utf-8"))
     if lib.get("format") != "conductor-library":
-        fail("not a Conducting FM-1 library (format \"conductor-library\")")
+        fail("not a ChordCompanion library (format \"conductor-library\")")
     ps, bass, mel = progs(lib), pats(lib, "bass"), pats(lib, "melody")
     name = src.split("/")[-1]
     write_progs(ps, dst_progs, name)

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's pages: each a page button's, a track's (or every track's), its four knobs K1 .. K4 and what they turn
+/* ChordCompanion's pages: each a page button's, a track's (or every track's), its four knobs K1 .. K4 and what they turn
  * with OCT- held. A button pressed again steps through its pages for the track SELECT chose; another button, its first.
  * A knob is a sound setting (sound.c S_*) or one of the controls here (KC + C_*: the playlist, the tracks, their
  * patterns, the drums, the LFOs). Part of the unity build (app.c), after sound.c, lfo.c and play.c. */

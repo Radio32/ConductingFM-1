@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's sound: every setting of the audio engine (engine/dsp: the drones, the SYNTH voice, the bass, the drums and
+/* ChordCompanion's sound: every setting of the audio engine (engine/dsp: the drones, the SYNTH voice, the bass, the drums and
  * the effects), each a whole number in its own range, and what they make of the engine's settings (snd_push). A
  * scene keeps them all (phase 3). Part of the unity build (app.c). */
 
-/* the settings: id, name (the pages'), low, high, default, kind. The defaults are the sound Conducting FM-1 had (its first
+/* the settings: id, name (the pages'), low, high, default, kind. The defaults are the sound ChordCompanion had (its first
  * firmware, Soul Ballad, 2026-12-09), each rounded to its step */
 enum { SK_PCT, SK_BIP, SK_LIST, SK_DB, SK_HDB, SK_CENT, SK_OCT, SK_ONOFF, SK_POS, SK_PAN,
        SK_RT60, SK_PREMS, SK_HZ };   /* (the reverb's: its decay time, its pre-delay, its low cut, as NUAGE maps them) */
@@ -394,7 +394,7 @@ static void snd_push(float bpm)          /* main loop: the settings to the engin
     bass_fenv[3] = pct(S_BS_FSUSTAIN);
     /* REVERB */
     b.rev.size = pct(S_RV_SIZE);
-    b.rev.decay = pct(S_RV_DECAY) * RV_DECAY_K;   /* (NUAGE's 0.4 x 150^u, its top 60 s; Conducting FM-1's 15 s) */
+    b.rev.decay = pct(S_RV_DECAY) * RV_DECAY_K;   /* (NUAGE's 0.4 x 150^u, its top 60 s; ChordCompanion's 15 s) */
     b.rev.damp = pct(S_RV_TONE);
     b.rev.diffusion = pct(S_RV_DIFF);
     b.rev.mod = pct(S_RV_MOD);

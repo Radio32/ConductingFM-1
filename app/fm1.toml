@@ -1,10 +1,10 @@
-# Conducting FM-1's build settings (fm1-base's tools/build.py: ./build.sh, or base/tools/build.py app). The app: fm1-base,
-# the audio engine (engine/dsp, MPL-2.0) and the conductor (conductor/, MIT).
-name = "conducting"
-title = "Conducting FM-1"
+# ChordCompanion's build settings (fm1-base's tools/build.py: ./build.sh, or base/tools/build.py app). The app: fm1-base,
+# the audio engine (engine/dsp, MPL-2.0) and the chord engine (conductor/, MIT).
+name = "chordcompanion"
+title = "ChordCompanion"
 id_prefix = "FM-1_52"          # package identity (provisional: to confirm with the firmware hub before a release)
-usb_manufacturer = "Conducting FM-1"
-usb_product = "Conducting FM-1"
+usb_manufacturer = "ChordCompanion"
+usb_product = "ChordCompanion"
 usb_serial = true              # a serial number from the chip: macOS names the MIDI port by the device, not by the
                                # name it kept for the USB port (else an old firmware's name stays)
 ble = false                    # no Bluetooth: its RAM and pool go to the sound
@@ -25,12 +25,12 @@ gen = ["tools/gen_logo_plain.py assets/conducting-performer.png {gen}/cn_logo.h 
        "tools/gen_library.py assets/LIBRARY.json {gen}/progs_lib.h {gen}/pattern_lib.h",
        "tools/gen_drum_lib.py assets/DRUMS.LIB {gen}/drum_lib.h"]
 # the site
-tagline = "a chord conductor for the FM-1: drones, arpeggio, bass, melody and drums following one playlist"
-repo = "https://github.com/Radio32/ConductingFM-1"
+tagline = "a chord companion for the FM-1: drones, arpeggio, bass, melody and drums following one playlist"
+repo = "https://github.com/Radio32/ChordCompanion"
 licence = "MPL-2.0"
-credits = "The audio engine from FRASIL by Styves Goupil (MPL-2.0). The conductor after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+credits = "The audio engine from FRASIL by Styves Goupil (MPL-2.0). The chord engine after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 author = "Radio 32"
-description = "Drones, arpeggio, bass, melody and drums, conducted: a playlist of chords in up to four sections."
+description = "Drones, arpeggio, bass, melody and drums, all following a playlist of chords in up to four sections."
 tags = ["synth", "ambient", "chords"]
 install = ""
 site = ""

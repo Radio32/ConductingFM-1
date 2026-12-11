@@ -1,7 +1,7 @@
 {
  "format": "conductor-library",
  "version": 1,
- "name": "Conducting FM-1",
+ "name": "ChordCompanion",
  "progressions": [
   {
    "name": "Deep Minor",

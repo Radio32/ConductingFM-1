@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Styves Goupil (the presets' sounds, FRASIL's)
- * Copyright (C) 2026 Kolbjørn Lyslo (converted to Conducting FM-1's settings) */
-/* Conducting FM-1's factory sound presets: the drone's and the SYNTH voice's, each a list of settings (sound.c) and their
+ * Copyright (C) 2026 Kolbjørn Lyslo (converted to ChordCompanion's settings) */
+/* ChordCompanion's factory sound presets: the drone's and the SYNTH voice's, each a list of settings (sound.c) and their
  * values. Made from the sounds the audio engine came with (FRASIL's presets, converted to these settings). Part of the
  * unity build (app.c), after sound.c. */
 

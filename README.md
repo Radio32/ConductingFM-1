@@ -1,12 +1,12 @@
-# Conducting FM-1
+# ChordCompanion
 
-**[Download Conducting FM-1 (conducting.fwsc)](https://github.com/Radio32/ConductingFM-1/releases/latest/download/conducting.fwsc)**
-· [all releases](https://github.com/Radio32/ConductingFM-1/releases)
+**[Download ChordCompanion (chordcompanion.fwsc)](https://github.com/Radio32/ChordCompanion/releases/latest/download/chordcompanion.fwsc)**
+· [all releases](https://github.com/Radio32/ChordCompanion/releases)
 
-Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py conducting.fwsc` (needs `mido` and
+Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py chordcompanion.fwsc` (needs `mido` and
 `python-rtmidi`). Back up your FM-1 first: installing replaces the firmware on it.
 
-A chord conductor for the M-VAVE FM-1 by Radio 32, after Radio32's Conducting-Performer. Its audio
+A chord companion for the M-VAVE FM-1 by Radio 32, after Radio32's Conducting-Performer. Its audio
 engine comes from [FRASIL](https://github.com/styvesgoupil/frasil) by Styves Goupil. A playlist of chords drives five tracks:
 
 - **Drone:** a pad of voices that glides into each chord.
@@ -60,7 +60,7 @@ The knobs are coloured by what they do: yellow for pitch, red for force, green f
 
 | Control | What it does |
 | --- | --- |
-| PLAY | starts and stops the conductor |
+| PLAY | starts and stops playing |
 | SELECT | the track: DRONE, SYNTH, BASS, MELODY, DRUMS |
 | HOME, EDIT, ENV, ARP, SEQ, LFO, SEL, FX, GLO, SAVE | a button's pages; press again for its next page |
 | ALGO | turns through the button's pages, back or forth |
@@ -93,7 +93,7 @@ The knobs are coloured by what they do: yellow for pitch, red for force, green f
 - **Saving your work:** the FM-1 keeps what you are working on and brings it back after a power-off.
 - **MIDI (GLO's MIDI pages):**
   - Notes in play as the keys, and Program Change 1–16 loads a scene.
-  - The conductor can follow an incoming MIDI clock and Start/Stop, and can send its own clock.
+  - ChordCompanion can follow an incoming MIDI clock and Start/Stop, and can send its own clock.
   - NOTES OUT (MIDI II) sends what the FM-1's voices play over USB MIDI: drone on channel 2, synth on 3, bass on 4,
     drums on 10 with General MIDI drum notes. The melody goes out on its own channel (1 unless changed).
 
@@ -114,8 +114,8 @@ The FM-1 build needs JieLi's Linux toolchain, run in Docker on a Mac:
 git submodule update --init --recursive     # base/: fm1-base
 base/tools/get_toolchain.sh                 # the toolchain, into ~/.jieli/toolchain
 # the three AC79 SDK files a package needs: felucca-bsp's tools/get_sdk.sh, into ~/.jieli/ac79-sdk
-./build.sh                                  # app/build/conducting.fwsc
-./build.sh --host                           # the desktop simulator: app/build/host/conducting_host
+./build.sh                                  # app/build/chordcompanion.fwsc
+./build.sh --host                           # the desktop simulator: app/build/host/chordcompanion_host
 ./build.sh --web                            # the browser emulator: app/build/emu (serve the folder)
 ./build.sh test                             # the simulator, then every test in app/tests
 ```
@@ -131,10 +131,10 @@ Back up your FM-1 before installing anything. Scenes and presets can be backed u
 | Where | What |
 | --- | --- |
 | `app/` | the firmware: `sound.c` (the sound's settings), `play.c` (the clock and the tracks), `pages.c` and `ui.c` (the pages and the screen), `store.c` (scenes, presets, saving), `midi.c`, `rec.c`, `lfo.c` |
-| `conductor/` | the conductor and its harmony model, ported from Conducting-Performer |
+| `conductor/` | the chord engine and its harmony model, ported from Conducting-Performer |
 | `engine/dsp/` | the audio engine: drones, arp voice, bass, drums, reverb and master effects (from FRASIL) |
 | `base/` | fm1-base, the FM-1 platform |
 
 ## Licences
 
-See [LICENSING.md](LICENSING.md). In short, the app and the conductor are MIT; the audio engine is MPL-2.0.
+See [LICENSING.md](LICENSING.md). In short, the app and the chord engine are MIT; the audio engine is MPL-2.0.

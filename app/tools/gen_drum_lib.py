@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Kolbjørn Lyslo
-"""Conducting FM-1's DRUMS library (step 6): 16 one-bar patterns of eight voices, as a C table for the FM-1 (no SD card).
+"""ChordCompanion's DRUMS library (step 6): 16 one-bar patterns of eight voices, as a C table for the FM-1 (no SD card).
 Twelve written here, two or one for each style BASS and MELODY have (so a style's bass, melody and drums go
 together), then Conducting-Performer's own DRUMS.LIB (PLIB version 6, role 4: each phrase its lanes, a voice
 u8, gates u64, accents u64; bit i step i), its first bar, until 16. The build runs it (fm1.toml gen).

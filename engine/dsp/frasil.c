@@ -1253,8 +1253,8 @@ static void render_part(float *ol, float *or_, uint32_t n)
 static float bsl[MAXN], bsr[MAXN];       /* the bass, apart: its own level and duck */
 static float bs_send, bs_lpl, bs_lpr;    /* its share of the cloud: where its gain is, and what is under the pole */
 static float mxl[32], mxr[32];           /* a chunk of the mix on its way out (frasil_render's stages) */
-static float dr_meter;                   /* (Conducting FM-1's DRUMS', as the others': MIXER's K4) */
-static float drl[MAXN] BR_POOL, drr[MAXN] BR_POOL;   /* a chunk of Conducting FM-1's DRUMS (drums.c): a fifth group, on the effects' buses
+static float dr_meter;                   /* (ChordCompanion's DRUMS', as the others': MIXER's K4) */
+static float drl[MAXN] BR_POOL, drr[MAXN] BR_POOL;   /* a chunk of ChordCompanion's DRUMS (drums.c): a fifth group, on the effects' buses
                                           * as TRACKS says (bit 8), no pump, no pan, no cloud */
 static volatile float pump_sync_ph, pump_sync_inc;   /* frasil_pump: the beat as the main loop has it */
 static volatile uint32_t pump_seq;
@@ -2753,7 +2753,7 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                 rinr[i] += cir[off + i];
             }
 #endif
-        {                                /* Conducting FM-1: the reverb's input, the drone's share its SPACE (a send, as
+        {                                /* ChordCompanion: the reverb's input, the drone's share its SPACE (a send, as
                                           * GLINT's and the bass's; in FRASIL the reverb had all of it, SPACE its dry/wet) */
             float dk = 1.0f - P.mix;
             if (dk > 0.0f)
@@ -2762,7 +2762,7 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                     rinr[i] -= mixr[i] * dk;
                 }
         }
-        {                                /* Conducting FM-1's DRUMS (drums.c), the block's: a fifth group, on the effects'
+        {                                /* ChordCompanion's DRUMS (drums.c), the block's: a fifth group, on the effects'
                                           * buses as TRACKS says (below), SEND's share into the reverb here; no
                                           * pump. SINK, MASTER EQ, MASTERING and the limit after, as for all */
             float sd = drums_p.send * drums_p.send, a;
@@ -2789,7 +2789,7 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
             }
 #endif
         prof(FR_PROF_MIX);
-        wd = 1.0f;                       /* Conducting FM-1: the dry whole, the reverb's return at its LEVEL (FRASIL's
+        wd = 1.0f;                       /* ChordCompanion: the dry whole, the reverb's return at its LEVEL (FRASIL's
                                           * equal-power SPACE before: its 1.2 at full wet kept) */
         ww = 1.2f * P.mx_cloud;
         dg = (gain - gain_now) * (1.0f / (float)m);

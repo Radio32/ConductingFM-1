@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's screen, in the colours of moodboard 01 (ink, the water's blues, the rocks, the beak's bright accents).
+/* ChordCompanion's screen, in the colours of moodboard 01 (ink, the water's blues, the rocks, the beak's bright accents).
  * Three bands, each drawn when it changes:
  *   the header (0 .. 29)   a band in the track's colour (every track's pages: deep blue): the page's name and its
  *                          place among its button's pages, the track; a message a moment

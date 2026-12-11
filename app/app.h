@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1 (the new app: fm1-base, the audio engine, the conductor). The app's half of the contract with the platform
+/* ChordCompanion (the new app: fm1-base, the audio engine, the conductor). The app's half of the contract with the platform
  * (device/unity.c, host/plat_host.c). */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "CONDUCTING FM-1"
-#define CN_VERSION "0.5.2"                /* shown at power-on and on GLOBAL; raised with each build handed out */
+#define APP_NAME "CHORDCOMPANION"
+#define CN_VERSION "0.5.3"                /* shown at power-on and on GLOBAL; raised with each build handed out */
 #define APP_SPLASH_RGB RGB(150, 190, 220)
 #define APP_PALETTE 2                    /* CYAN (gfx.c PALETTES) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */

@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: MIT
-# Conducting FM-1 itself says nothing (no speech). fm1-base builds a screen-reader channel into every firmware and
-# needs this line; Conducting FM-1 adds no words of its own.
-# url: https://radio32.github.io/ConductingFM-1/words/
+# ChordCompanion itself says nothing (no speech). fm1-base builds a screen-reader channel into every firmware and
+# needs this line; ChordCompanion adds no words of its own.
+# url: https://radio32.github.io/ChordCompanion/words/

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's DRUMS (drums.h): eight voices made as an analogue drum machine makes them, cheaply.
+/* ChordCompanion's DRUMS (drums.h): eight voices made as an analogue drum machine makes them, cheaply.
  *   BD   a sine falling in pitch from 3.5 times its own (30 ms), a click of noise (SNAP), soft-clipped
  *   SNR  two sines (its body, 60 ms) and noise high-passed (the wires: DECAY), SNAP the wires' share
  *   CLP  noise band-passed at 1.1 kHz, three bursts 10 ms apart, then its tail (DECAY)

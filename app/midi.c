@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's MIDI (USB, and the FM-1's TRS jack in). GLO's MIDI pages set it (cfg, store.c):
+/* ChordCompanion's MIDI (USB, and the FM-1's TRS jack in). GLO's MIDI pages set it (cfg, store.c):
  *   KEYS IN      notes on that channel (or any: OMNI) play as the FM-1's keys do: they play the drums, edit DRUM SEQ,
  *                go into a pattern under REC. Each folded into the keys' range by octaves (its pitch class kept); its
  *                velocity the key's

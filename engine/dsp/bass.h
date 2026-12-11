@@ -34,7 +34,7 @@ typedef struct {
                                           * square) straight up to the top over ATTACK's time, then DECAY */
 } bass_params_t;
 
-/* Conducting FM-1's BASS FILTER (its ENV's second page): an envelope of its own on the low-pass's cutoff. [0] AMOUNT -1 .. 1
+/* ChordCompanion's BASS FILTER (its ENV's second page): an envelope of its own on the low-pass's cutoff. [0] AMOUNT -1 .. 1
  * (+-6 octaves at the ends; 0: none, the bass as FRASIL's), [1] ATTACK 0..1 (1 ms .. 2 s), [2] DECAY 0..1 (10 ms ..
  * 5 s), [3] SUSTAIN 0..1; its release the amp's RELEASE. Set by the app (fmc_glue.h), read each chunk */
 extern float bass_fenv[4];

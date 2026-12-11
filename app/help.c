@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1's help cards: a few lines for each page (PAGES' order), shown while OCT+ is held (ui.c draw_help).
+/* ChordCompanion's help cards: a few lines for each page (PAGES' order), shown while OCT+ is held (ui.c draw_help).
  * Part of the unity build (app.c), after pages.c. */
 
 static const char *const HELP[] = {

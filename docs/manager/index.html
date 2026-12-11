@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: MIT
      Copyright (C) 2026 Kolbjørn Lyslo
-     Conducting FM-1's library manager: edits LIBRARY.json (app/assets/LIBRARY.json, built into the firmware by
+     ChordCompanion's library manager: edits LIBRARY.json (app/assets/LIBRARY.json, built into the firmware by
      app/tools/gen_library.py). One file, no server: libraries are kept in this browser and downloaded as files. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conducting FM-1 library manager</title>
+<title>ChordCompanion library manager</title>
 <style>
 :root {
   --bg: #15161a; --panel: #1d1f25; --card: #262932; --line: #343844; --fg: #e9e6df; --dim: #9a978f;
@@ -78,7 +78,7 @@ dialog .row { margin: .8rem 0; }
 </head>
 <body>
 <header>
-  <h1>CONDUCTING FM-1 · LIBRARY</h1>
+  <h1>CHORDCOMPANION · LIBRARY</h1>
   <div class="grp">
     <label for="libsel">Library</label>
     <select id="libsel" aria-describedby="libsel-why"></select>
@@ -142,7 +142,7 @@ const NOTE = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 const VMIN = -14, VMAX = 21, STEPS = 16, SLOTS = 16, MAXN = 128, NAMELEN = 24;
 const LENS = [1,2,3,4,6,8,12,16,24,32,48,64];
 const BASS_BASE = 36, MEL_BASE = 72;      // the tracks' octaves (conductor.c: bass 2, melody 5): 12 * (octave + 1)
-const RAW = "https://raw.githubusercontent.com/Radio32/ConductingFM-1/main/app/assets/LIBRARY.json";
+const RAW = "https://raw.githubusercontent.com/Radio32/ChordCompanion/main/app/assets/LIBRARY.json";
 
 const mod = (a, n) => ((a % n) + n) % n;
 const fdiv = (a, n) => Math.floor(a / n);
@@ -175,7 +175,7 @@ function save() {
   catch { say("This browser would not keep the library: download it to keep it", true); }
 }
 function check(o) {                       // a LIBRARY.json, made safe to edit
-  if (!o || o.format !== "conductor-library") throw new Error("not a Conducting FM-1 library (format \"conductor-library\")");
+  if (!o || o.format !== "conductor-library") throw new Error("not a ChordCompanion library (format \"conductor-library\")");
   const l = { format: "conductor-library", version: 1, name: String(o.name || "LIBRARY").slice(0, NAMELEN) };
   l.progressions = (o.progressions || []).map((p) => ({ name: String(p.name || "PROG"), key: clamp(p.key, 0, 11), minor: !!p.minor,
     bpm: clamp(p.bpm || 120, 30, 240), chords: (p.chords || []).slice(0, SLOTS).map((c) => ({ root: clamp(c.root, 0, 11),

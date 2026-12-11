@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* Conducting FM-1: a chord conductor for the FM-1. A playlist of chords plays the drones, an arpeggio, a bass line, a melody
+/* ChordCompanion: a chord companion for the FM-1. A playlist of chords plays the drones, an arpeggio, a bass line, a melody
  * (out over MIDI) and drums, all following it. Built on fm1-base (the platform), the audio engine (engine/dsp) and the
  * conductor (conductor/). One unity build, after the platform (device/unity.c, host/plat_host.c): gfx.c and announce.c
  * are in scope.

@@ -16,7 +16,7 @@
 #include "bass.h"
 
 #define CH 32u
-#define BASS_G 1.33f                     /* a full bass beside the drones (CONDUCTOR: 10 dB over FRASIL's 0.42,
+#define BASS_G 1.33f                     /* a full bass beside the drones (Conducting FM-1: 10 dB over FRASIL's 0.42,
                                           * the user's, 2026-12-09: better turned down than not heard) */
 #define PULSE_RISE 8u                    /* PULSE's strike, its note still sounding: PUNCH and the attack in over so many
                                           * chunks (5.8 ms), not in one (the SMK-37's card #144, admin #676 .. #681: a

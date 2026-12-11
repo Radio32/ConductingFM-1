@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo
- * The CONDUCTOR's brain, no platform code. Conducting-Performer's model, cut to the FM-1:
+ * The Conducting FM-1's brain, no platform code. Conducting-Performer's model, cut to the FM-1:
  *   - a playlist of 16 chord SLOTS (root, type, voicing, LENGTH in 1/16 steps: 1/16 .. 16 bars, 0 = off);
  *   - 4 SECTIONS (A..D), each a run of slots, cued live at the end of the section playing;
  *   - a SONG: up to 16 entries (section, repeats; 0 repeats = hold until another is cued);

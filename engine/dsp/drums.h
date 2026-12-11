@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (C) 2026 Kolbjørn Lyslo */
-/* CONDUCTOR's DRUMS (step 6): eight synthesised voices in Conducting-Performer's lane order, BD SNR CLP CHH OHH P1
+/* Conducting FM-1's DRUMS (step 6): eight synthesised voices in Conducting-Performer's lane order, BD SNR CLP CHH OHH P1
  * (a rim) P2 (a tom) CYM. No samples: each voice an oscillator or noise, an envelope or two, a filter. A fifth group in
  * the mix (frasil.c): MASTER FILTER and LOFI TAPE on them as their TRACKS say, a share into the STEREO DELAY (send);
  * then MASTER EQ, MASTERING, the limit. The app hits them (drums_hit, any context: a short queue the render reads) and sets their sound in

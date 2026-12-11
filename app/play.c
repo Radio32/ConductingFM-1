@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* CONDUCTOR playing: the clock, PLAY, and what the conductor plays sent to the voices.
+/* Conducting FM-1 playing: the clock, PLAY, and what the conductor plays sent to the voices.
  *   the clock    24 clocks a beat at the piece's tempo, counted from PLAY (the conductor's, the drums', the LFOs')
  *   PAD          the drones: every chord voiced near where the last one sat, glided into (the notes both have stay,
  *                the others swapped one at a time over up to a second, never more than half the chord)

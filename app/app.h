@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* CONDUCTOR (the new app: fm1-base, the audio engine, the conductor). The app's half of the contract with the platform
+/* Conducting FM-1 (the new app: fm1-base, the audio engine, the conductor). The app's half of the contract with the platform
  * (device/unity.c, host/plat_host.c). */
 #pragma once
 #include <stdint.h>

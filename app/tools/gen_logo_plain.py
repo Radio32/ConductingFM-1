@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright 2026 Kolbjørn Lyslo
-"""CONDUCTOR's logo for the screen, drawn plainly: the PNG cropped to its drawing, scaled to WIDTH pixels and
+"""Conducting FM-1's logo for the screen, drawn plainly: the PNG cropped to its drawing, scaled to WIDTH pixels and
 written as 4-bit intensities (0 the background, 15 the brightest), two to a byte, in gen_logo.py's header format.
 
 No median filter and no two tones: thin lines (ASCII art) stay as drawn. A drawing

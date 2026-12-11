@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* CONDUCTOR's live REC: REC (OCT- held: REPLACE) arms the keys to play into the selected track while the conductor
+/* Conducting FM-1's live REC: REC (OCT- held: REPLACE) arms the keys to play into the selected track while the conductor
  * plays.
  *   OVERDUB    what is played goes in over what is there
  *   REPLACE    each step is cleared just before the playhead reaches it, what is played kept

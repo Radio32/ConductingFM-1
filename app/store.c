@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * Copyright 2026 Kolbjørn Lyslo */
-/* CONDUCTOR's saving. What the flash keeps (the platform's store objects, app.h):
+/* Conducting FM-1's saving. What the flash keeps (the platform's store objects, app.h):
  *   OBJ_SETTINGS   the player's own: MORPH, the melody's MIDI channel, the scene SCENES points at
  *   OBJ_WORK       what plays now (the sound and the piece), saved a few seconds after a change while stopped: power
  *                  off and on, and it is all there

@@ -59,7 +59,7 @@ static int sounding;                     /* a glint sounded in the last glint_re
 static uint32_t sp_age, sp_rng = 0x6C8E9CF5u;
 
 #define DL_N(fs) ((fs) <= 44100 ? 17664u : (uint32_t)(fs) * 17664u / 44100u + 16u)   /* each line,
-                                          * half-rate samples: 0.8 s (CONDUCTOR: 0.93 s before) (at the rate: dl_n, as long as the FM-1's at
+                                          * half-rate samples: 0.8 s (Conducting FM-1: 0.93 s before) (at the rate: dl_n, as long as the FM-1's at
                                           * 44.1 kHz: what a line left there, a while ago, read back the same) */
 #if BR_FS_CONST
 #define dl_n DL_N(44100)

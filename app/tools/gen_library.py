@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Kolbjørn Lyslo
-"""CONDUCTOR's LIBRARY (2026-12-09): assets/LIBRARY.json, the library manager's file (docs/manager), as the C tables
+"""Conducting FM-1's LIBRARY (2026-12-09): assets/LIBRARY.json, the library manager's file (docs/manager), as the C tables
 the firmware reads: the progressions (progs_lib.h) and the bass and melody patterns (pattern_lib.h). The FM-1 has no
 SD card: a new library is a new build. The build runs it (fm1.toml gen).
 

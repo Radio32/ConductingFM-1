@@ -12,6 +12,7 @@
  *   HOME EDIT ENV ARP SEQ LFO SEL FX GLO   a button's first page, again its next (pages.c)
  *   SELECT          the track: DRONE, SYNTH, BASS, MELODY, DRUMS
  *   K1 .. K4        the page's four; OCT- held, its others (MIXER's pans, the LFOs' AMOUNTs)
+ *   ALGO            the button's pages, either way (round at the ends)
  *   SAVE            its pages: SCENES (PLAY there: the scene chosen, started), NAME
  *   PRESETS         the selected track's library: the progressions (DRONE; SYNTH's arpeggio), the patterns (BASS,
  *                   MELODY, DRUMS; SYNTH's with its pattern on);
@@ -392,7 +393,13 @@ static void input(void)
             preset_step(e);
         scr.view = scr.cells = 1;
     }
-    (void)plat_enc(EN_ALGO);
+    if ((e = plat_enc(EN_ALGO)) != 0 && ed.pg >= 0) {   /* ALGO: the button's pages, back and forth (round) */
+        int n = page_count(ed.button), at = page_index(ed.pg);
+        if (n > 1) {
+            ed.pg = (int8_t)page_nth(ed.button, ed.track, ((at + e) % n + n) % n);
+            page_shown();
+        }
+    }
     for (k = 0; k < 4u; k++) {
         uint32_t en = EN_K1 + k;
         uint16_t kn = page_knob(ed.pg, k);

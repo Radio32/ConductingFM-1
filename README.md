@@ -56,6 +56,7 @@ The knobs are coloured by what they do: yellow for pitch, red for force, green f
 | PLAY | starts and stops the conductor |
 | SELECT | the track: DRONE, SYNTH, BASS, MELODY, DRUMS |
 | HOME, EDIT, ENV, ARP, SEQ, LFO, SEL, FX, GLO, SAVE | a button's pages; press again for its next page |
+| ALGO | turns through the button's pages, back or forth |
 | K1 to K4 | the page's four settings; with OCT- held, its other four (pans, LFO amounts) |
 | PRESETS | the track's library (progressions or patterns); with OCT- held, its sound presets |
 | REC | records into the track while it plays; OCT- with REC replaces |

@@ -162,3 +162,21 @@ wait 200
 turn K3 -1
 wait 50
 expect nout 0
+# ALGO: the button's pages either way, round at the ends (DRONE's EDIT: pages 4 .. 13)
+turn SELECT -4
+wait 50
+tap EDIT
+wait 100
+expect page 4
+turn ALGO 1
+wait 100
+expect page 5
+turn ALGO -2
+wait 100
+expect page 13
+turn ALGO 1
+wait 100
+expect page 4
+tap EDIT
+wait 100
+expect page 5

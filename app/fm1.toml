@@ -5,6 +5,8 @@ title = "Conducting FM-1"
 id_prefix = "FM-1_52"          # package identity (provisional: to confirm with the firmware hub before a release)
 usb_manufacturer = "Conducting FM-1"
 usb_product = "Conducting FM-1"
+usb_serial = true              # a serial number from the chip: macOS names the MIDI port by the device, not by the
+                               # name it kept for the USB port (else an old firmware's name stays)
 ble = false                    # no Bluetooth: its RAM and pool go to the sound
 backup = true                  # the scenes, the presets and the settings backed up and restored over USB
 backup_ext = "cnd"             # the backup files: scenes.cnd

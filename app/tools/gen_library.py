@@ -107,7 +107,7 @@ def write_pats(bass, mel, dst, src):
 def main(src, dst_progs, dst_pats):
     lib = json.load(open(src, encoding="utf-8"))
     if lib.get("format") != "conductor-library":
-        fail("not a CONDUCTOR library (format \"conductor-library\")")
+        fail("not a Conducting FM-1 library (format \"conductor-library\")")
     ps, bass, mel = progs(lib), pats(lib, "bass"), pats(lib, "melody")
     name = src.split("/")[-1]
     write_progs(ps, dst_progs, name)

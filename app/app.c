@@ -219,10 +219,10 @@ static void play_button(void)
     }
     if (pl.playing) {
         pl_halt();
-        app_say("CONDUCTOR", "STOPPED");
+        app_say("STOPPED", "");
     } else {
         pl_start();
-        app_say("CONDUCTOR", "PLAYING");
+        app_say("PLAYING", "");
     }
     scr.head = 1;
 }

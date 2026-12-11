@@ -1,9 +1,10 @@
-# CONDUCTOR's build settings (fm1-base's tools/build.py: ./build.sh, or base/tools/build.py app). The app: fm1-base,
+# Conducting FM-1's build settings (fm1-base's tools/build.py: ./build.sh, or base/tools/build.py app). The app: fm1-base,
 # the audio engine (engine/dsp, MPL-2.0) and the conductor (conductor/, MIT).
-name = "CONDUCTOR"
+name = "conducting"
+title = "Conducting FM-1"
 id_prefix = "FM-1_52"          # package identity (provisional: to confirm with the firmware hub before a release)
-usb_manufacturer = "CONDUCTOR"
-usb_product = "CONDUCTOR"
+usb_manufacturer = "Conducting FM-1"
+usb_product = "Conducting FM-1"
 ble = false                    # no Bluetooth: its RAM and pool go to the sound
 backup = true                  # the scenes, the presets and the settings backed up and restored over USB
 backup_ext = "cnd"             # the backup files: scenes.cnd

@@ -82,13 +82,13 @@ static void midi_in(void)                /* the main loop's: every message waiti
         case 0xFB:
             if (cfg.transport && !pl.playing) {
                 pl_start();
-                app_say("CONDUCTOR", "PLAYING");
+                app_say("PLAYING", "");
             }
             continue;
         case 0xFC:
             if (cfg.transport && pl.playing) {
                 pl_halt();
-                app_say("CONDUCTOR", "STOPPED");
+                app_say("STOPPED", "");
             }
             continue;
         }

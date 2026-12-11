@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CONDUCTOR library manager</title>
+<title>Conducting FM-1 library manager</title>
 <style>
 :root {
   --bg: #15161a; --panel: #1d1f25; --card: #262932; --line: #343844; --fg: #e9e6df; --dim: #9a978f;
@@ -78,7 +78,7 @@ dialog .row { margin: .8rem 0; }
 </head>
 <body>
 <header>
-  <h1>CONDUCTOR · LIBRARY</h1>
+  <h1>CONDUCTING FM-1 · LIBRARY</h1>
   <div class="grp">
     <label for="libsel">Library</label>
     <select id="libsel" aria-describedby="libsel-why"></select>
@@ -175,7 +175,7 @@ function save() {
   catch { say("This browser would not keep the library: download it to keep it", true); }
 }
 function check(o) {                       // a LIBRARY.json, made safe to edit
-  if (!o || o.format !== "conductor-library") throw new Error("not a CONDUCTOR library (format \"conductor-library\")");
+  if (!o || o.format !== "conductor-library") throw new Error("not a Conducting FM-1 library (format \"conductor-library\")");
   const l = { format: "conductor-library", version: 1, name: String(o.name || "LIBRARY").slice(0, NAMELEN) };
   l.progressions = (o.progressions || []).map((p) => ({ name: String(p.name || "PROG"), key: clamp(p.key, 0, 11), minor: !!p.minor,
     bpm: clamp(p.bpm || 120, 30, 240), chords: (p.chords || []).slice(0, SLOTS).map((c) => ({ root: clamp(c.root, 0, 11),

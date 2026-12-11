@@ -1,9 +1,9 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Copyright 2026 Kolbjørn Lyslo
-# Build CONDUCTOR with fm1-base (base/, a git submodule).
-#   ./build.sh                 the FM-1's package: app/build/conductor.fwsc
-#   ./build.sh --host          the simulator: app/build/host/conductor_host (tests: app/tests/*.txt)
+# Build Conducting FM-1 with fm1-base (base/, a git submodule).
+#   ./build.sh                 the FM-1's package: app/build/conducting.fwsc
+#   ./build.sh --host          the simulator: app/build/host/conducting_host (tests: app/tests/*.txt)
 #   ./build.sh --web           the browser emulator: app/build/emu (serve the folder, open index.html)
 #   ./build.sh --release X.Y   a release package
 #   ./build.sh test            the simulator built, every test in app/tests run
@@ -28,7 +28,7 @@ if [ "${1:-}" = test ]; then
     for t in app/tests/*.txt; do
         n="$(basename "$t" .txt)"
         mkdir -p "$out/$n"
-        if (cd "$out/$n" && "$OLDPWD/app/build/host/conductor_host" "$OLDPWD/$t" . >log.txt 2>&1); then
+        if (cd "$out/$n" && "$OLDPWD/app/build/host/conducting_host" "$OLDPWD/$t" . >log.txt 2>&1); then
             echo "ok    $n"
         else
             echo "FAIL  $n  ($out/$n/log.txt)"

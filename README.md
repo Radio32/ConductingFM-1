@@ -1,12 +1,13 @@
-# CONDUCTOR
+# Conducting FM-1
 
-**[Download CONDUCTOR for the FM-1 (conductor.fwsc)](https://github.com/Radio32/ConductingFM-1/releases/latest/download/conductor.fwsc)**
+**[Download Conducting FM-1 (conducting.fwsc)](https://github.com/Radio32/ConductingFM-1/releases/latest/download/conducting.fwsc)**
 · [all releases](https://github.com/Radio32/ConductingFM-1/releases)
 
-Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py conductor.fwsc` (needs `mido` and
+Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py conducting.fwsc` (needs `mido` and
 `python-rtmidi`). Back up your FM-1 first: installing replaces the firmware on it.
 
-A chord conductor for the M-VAVE FM-1, after Radio32's Conducting-Performer. A playlist of chords drives five tracks:
+A chord conductor for the M-VAVE FM-1 by Kolbjørn Lyslo (Radio32), after Radio32's Conducting-Performer. Its audio
+engine comes from [FRASIL](https://github.com/styvesgoupil/frasil) by Styves Goupil. A playlist of chords drives five tracks:
 
 - **Drone:** a pad of voices that glides into each chord.
 - **Synth:** a bell-like voice that arpeggiates the chord, or plays its own step pattern with the arpeggio off.
@@ -113,8 +114,8 @@ The FM-1 build needs JieLi's Linux toolchain, run in Docker on a Mac:
 git submodule update --init --recursive     # base/: fm1-base
 base/tools/get_toolchain.sh                 # the toolchain, into ~/.jieli/toolchain
 # the three AC79 SDK files a package needs: felucca-bsp's tools/get_sdk.sh, into ~/.jieli/ac79-sdk
-./build.sh                                  # app/build/conductor.fwsc
-./build.sh --host                           # the desktop simulator: app/build/host/conductor_host
+./build.sh                                  # app/build/conducting.fwsc
+./build.sh --host                           # the desktop simulator: app/build/host/conducting_host
 ./build.sh --web                            # the browser emulator: app/build/emu (serve the folder)
 ./build.sh test                             # the simulator, then every test in app/tests
 ```

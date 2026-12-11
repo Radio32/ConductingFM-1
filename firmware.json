@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "id": "conductor",
-  "name": "CONDUCTOR",
+  "id": "conducting",
+  "name": "Conducting FM-1",
   "author": "Kolbjørn Lyslo",
   "license": "MPL-2.0",
   "tagline": "a chord conductor for the FM-1: drones, arpeggio, bass, melody and drums following one playlist",

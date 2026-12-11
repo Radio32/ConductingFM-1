@@ -1,5 +1,11 @@
 # CONDUCTOR
 
+**[Download CONDUCTOR for the FM-1 (conductor.fwsc)](https://github.com/Radio32/ConductingFM-1/releases/latest/download/conductor.fwsc)**
+· [all releases](https://github.com/Radio32/ConductingFM-1/releases)
+
+Install it over USB with fm1-base's installer, `python3 base/tools/fm1_install.py conductor.fwsc` (needs `mido` and
+`python-rtmidi`). Back up your FM-1 first: installing replaces the firmware on it.
+
 A chord conductor for the M-VAVE FM-1, after Radio32's Conducting-Performer. A playlist of chords drives five tracks:
 
 - **Drone:** a pad of voices that glides into each chord.

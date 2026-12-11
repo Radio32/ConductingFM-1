@@ -1,0 +1,34 @@
+# Phase 1: PLAY plays the conductor (the drones the chord, the arpeggio, the bass, the drums); PLAY again stops.
+#   app/build/host/conductor_host app/tests/p1_play.txt OUTDIR
+wait 600
+shot p1_boot.png
+expect play 0
+expect bpm 92
+tap PLAY
+wav p1_play.wav
+wait 3000
+expect play 1
+expect slot 1
+expect padpcs 1
+leds
+shot p1_play.png
+wait 17000
+wavstop
+# (as the old firmware over the same 20 s: 8 chords, 54 bass notes, 101 drum hits)
+expect chords 8
+expect basses 54
+expect mels 55
+expect dhits 101
+expect meter0on 1
+expect meter1on 1
+expect meter2on 1
+expect meter4on 1
+tap PLAY
+wait 300
+expect play 0
+expect padn 0
+# PRESETS: the library's next progression
+turn PRESET 1
+wait 100
+expect msg:PROGRESSION 1
+expect lib 0

@@ -1,0 +1,89 @@
+# Phase 4: MIDI and the rest. MIDI notes as the keys (the channel KEYS IN says), Program Change to a scene, a MIDI
+# clock followed, Start and Stop, CLOCK OUT; the screensaver; the settings kept over a power-off.
+#   app/build/host/conductor_host app/tests/p4_midi.txt OUTDIR
+wait 600
+expect keysch 17
+# a note in (OMNI): a key held
+midi 90 3E 64
+wait 50
+expect mkeys >0
+midi 80 3E 00
+wait 50
+expect mkeys 0
+# GLO's MIDI page: KEYS IN channel 2; channel 1 ignored, channel 2 played
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+wait 50
+expect page 73
+shot p4_midi.png
+turn K1 -15
+wait 100
+expect keysch 2
+midi 90 40 64
+wait 50
+expect mkeys 0
+midi 91 40 64
+wait 50
+expect mkeys >0
+midi 81 40 00
+# Program Change on channel 2: scene 2 (empty: the screen says so)
+midi C1 01
+wait 50
+expect msg:SCENE_2_IS_EMPTY 1
+# a MIDI clock: followed (its tempo), then gone (the piece's again)
+tap PLAY
+wait 200
+clock 96 21
+expect ext 1
+expect bpm >115
+expect bpm <123
+wait 500
+expect ext 0
+# Stop, Start from MIDI
+midi FC
+wait 50
+expect play 0
+midi FA
+wait 50
+expect play 1
+midi FC
+wait 50
+expect play 0
+# MIDI II: CLOCK OUT on; PLAY sends Start and the clocks
+tap GLO
+wait 50
+expect page 74
+turn K1 1
+out
+tap PLAY
+wait 1000
+expect_out USB FA
+expect clocks_out >20
+tap PLAY
+wait 50
+expect_out USB FC
+# SCREEN: after 1 minute untouched the screensaver; a button wakes it and does nothing else
+tap GLO
+wait 50
+expect page 75
+turn K2 -20
+wait 100
+shot p4_screen.png
+wait 61000
+expect saver 1
+shot p4_saver.png
+tap HOME
+wait 100
+expect saver 0
+expect page 75
+# what was set is kept over a power-off
+wait 3500
+reboot
+wait 600
+expect keysch 2
+expect fails 0

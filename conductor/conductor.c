@@ -36,8 +36,10 @@ void cn_project_default(cn_project_t *p)
         p->section[i].start = -1;
         p->section[i].length = 4;
     }
-    p->track[CN_T_ARP].follow = CN_FOLLOW_CHORD;
-    p->track[CN_T_ARP].octave = 4;
+    p->track[CN_T_ARP].follow = CN_FOLLOW_CHORDTONES;   /* (its pattern's: the arpeggiator reads the chord itself) */
+    p->track[CN_T_ARP].octave = 5;
+    p->track[CN_T_ARP].steps = 16;
+    __builtin_memcpy(p->track[CN_T_ARP].step, cn_MELODY, sizeof cn_MELODY);
     for (i = 0; i < CN_TRACKS; i++) {    /* CLOCK AND FEEL: 1/16, straight, no swing; the arp's notes 3/4 long */
         p->track[i].clock = 1;
         p->track[i].swing = 50;
@@ -770,7 +772,7 @@ static void cn_run_clock(int32_t clk)
         }
         if (clk % div)
             continue;
-        if (ti == CN_T_ARP)
+        if (ti == CN_T_ARP && !cn_P->t1_seq)
             cn_arp_step(clk / div, div);
         else
             cn_track_step(ti, clk / div, div);

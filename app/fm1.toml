@@ -1,47 +1,34 @@
-# CONDUCTOR's build settings (a fork of FRASIL, MPL-2.0; fm1-base's tools/build.py: ./build.sh)
-name = "CONDUCTOR"             # the build's files: conductor.fwsc, conductor-X.Y.fwsc
-id_prefix = "FM-1_52"          # package identity: dev FM-1_5200, releases FM-1_52XXYYZZ (provisional: not FRASIL's
-                               # 47; free among the prefixes known locally, to confirm with the firmware hub before a release)
+# CONDUCTOR's build settings (fm1-base's tools/build.py: ./build.sh, or base/tools/build.py app). The app: fm1-base,
+# the audio engine (engine/dsp, MPL-2.0) and the conductor (conductor/, MIT).
+name = "CONDUCTOR"
+id_prefix = "FM-1_52"          # package identity (provisional: to confirm with the firmware hub before a release)
 usb_manufacturer = "CONDUCTOR"
 usb_product = "CONDUCTOR"
 ble = false                    # no Bluetooth: its RAM and pool go to the sound
-backup = true                  # the scenes and the settings backed up and restored over USB (device/backup.c)
-backup_ext = "fmc"             # the backup files: scenes.fmc (never mixed with FRASIL's)
-backup_holds = "the 16 scenes and the settings"
-mirror = true                  # the screen and the panel mirrored over USB-MIDI (device/mirror.c, card #279: GitHub issue
-                               # #9, the screen big on a computer, a phone or an iPad); off until a viewer asks, its work
-                               # in the main loop only (app.h MR_SEGW, MRQ: its RAM; ui.c app_redraw)
-pool_spare = 5120              # the pool kept spare (fm1-base's 8192): the mirror took 3080 B of it (its rows' hashes,
-                               # its two frame buffers), 5588 B free at 3.4; nothing taken from the sound
-include = ["../engine", "../engine/dsp", "../conductor"]   # FRASIL's engine (engine/: the sound and
-                               # the brain, no FM-1); CONDUCTOR: the conductor
-o2 = ["../engine/dsp/*.c"]   # the DSP at -O2, compiled apart
-o2_cflags = ["-DFRS_LEAD=0"]   # with the LEAD, as app.h has it (card #144; the engine's own builds without it)
+backup = true                  # the scenes, the presets and the settings backed up and restored over USB
+backup_ext = "cnd"             # the backup files: scenes.cnd
+backup_holds = "the 16 scenes, the sound presets and the settings"
+mirror = true                  # the screen and the panel mirrored over USB-MIDI (base/web/mirror, tools/fm1_mirror.py):
+                               # off until a viewer asks; its work in the main loop only (app.h APP_REDRAW)
+audio_ahead = true             # a render may run up to two halves long without a dropout (a spike when much starts
+                               # at once): one block (5.8 ms) more latency
+include = ["../engine/dsp", "../conductor"]
+o2 = ["../engine/dsp/frasil.c", "../engine/dsp/glint.c", "../engine/dsp/bass.c", "../engine/dsp/nuage.c",
+      "../engine/dsp/drums.c"] # the audio engine at -O2, compiled apart
+o2_cflags = ["-DFRS_LEAD=0"]   # (the engine's LEAD voice: not built)
 words = "words.tsv"
-# the logo, plain (no water; its headers' names kept), and LIBRARY: assets/LIBRARY.json, the library manager's file
-# (docs/manager: its progressions, bass and melody; drums still DRUMS.LIB). The PLIB files it came from are kept in
-# assets/ (tools/export_library.py made LIBRARY.json from them, 2026-12-09)
-gen = ["tools/gen_logo_plain.py assets/conducting-performer.png {gen}/frasil_logo.h 240",
-       "tools/gen_logo_plain.py assets/conducting-performer.png {gen}/frasil_saver.h 112 SAVER",
+gen = ["tools/gen_logo_plain.py assets/conducting-performer.png {gen}/cn_logo.h 220",
+       "tools/gen_logo_plain.py assets/conducting-performer.png {gen}/cn_saver.h 112 SAVER",
        "tools/gen_library.py assets/LIBRARY.json {gen}/progs_lib.h {gen}/pattern_lib.h",
-       "tools/gen_drum_lib.py assets/DRUMS.LIB {gen}/drum_lib.h"]   # (step 5: BASS, MELODY)
+       "tools/gen_drum_lib.py assets/DRUMS.LIB {gen}/drum_lib.h"]
 # the site
-tagline = "a chord conductor for the FM-1: drones, arpeggio, bass and melody following one playlist"
+tagline = "a chord conductor for the FM-1: drones, arpeggio, bass, melody and drums following one playlist"
 repo = "https://github.com/Radio32/ConductingFM-1"
 licence = "MPL-2.0"
-credits = "A fork of FRASIL by Styves Goupil (MPL-2.0). The conductor after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
-# firmware.json, for the firmware hubs (fm1-base docs/FIRMWARE-JSON.md: a --release build refuses without them); the
-# text is ours
-author = "Kolbjørn Lyslo"         # (FRASIL's author credited in credits)
-description = "Drones, GLINT and bass, conducted: a playlist of chords (each its own length) in up to four sections, the drones gliding into each chord, GLINT arpeggiating it, and the bass playing steps that follow it."
+credits = "The audio engine from FRASIL by Styves Goupil (MPL-2.0). The conductor after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+author = "Kolbjørn Lyslo"
+description = "Drones, arpeggio, bass, melody and drums, conducted: a playlist of chords in up to four sections."
 tags = ["synth", "ambient", "chords"]
-install = ""                   # (none yet: a release needs these filled)
+install = ""
 site = ""
-screenshot = "docs/img/screen-play.png"   # (the simulator's, the conductor playing)
-# the SMK-37's builds (FM1B_BOARD=smk37 FM1B_MODEL=elite | pro | mke, card #111): KEY_smk37 is KEY there, never on the
-# FM-1. Its three models are one keyboard, each package under its own model's identity
-id_prefix_smk37 = "FM-1_4"     # its identity: "SMK-37 Elite_" leaves 7 of the 20 characters: dev SMK-37 Elite_400,
-                               # releases SMK-37 Elite_4XXYYZZ (3.3.1: SMK-37 Elite_4030301), SMK-37 Pro_4XXYYZZ,
-                               # MKE-P37_4XXYYZZ
-pool_spare_smk37 = 4952        # its pool's spare: the pads' LED frame (636 B) is the SMK's, 168 B under the FM-1's 5120
-                               # (8032 before the screen mirror, card #279)
+screenshot = "docs/img/screen-play.png"

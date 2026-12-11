@@ -2753,8 +2753,8 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                 rinr[i] += cir[off + i];
             }
 #endif
-        {                                /* CONDUCTOR: the STEREO DELAY's input, the drone's share its SPACE (a send,
-                                          * as GLINT's and the bass's; the reverb had all of it, SPACE its dry/wet) */
+        {                                /* CONDUCTOR: the reverb's input, the drone's share its SPACE (a send, as
+                                          * GLINT's and the bass's; in FRASIL the reverb had all of it, SPACE its dry/wet) */
             float dk = 1.0f - P.mix;
             if (dk > 0.0f)
                 for (i = 0; i < m; i++) {
@@ -2763,7 +2763,7 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
                 }
         }
         {                                /* CONDUCTOR's DRUMS (drums.c), the block's: a fifth group, on the effects'
-                                          * buses as TRACKS says (below), SEND's share into the STEREO DELAY here; no
+                                          * buses as TRACKS says (below), SEND's share into the reverb here; no
                                           * pump. SINK, MASTER EQ, MASTERING and the limit after, as for all */
             float sd = drums_p.send * drums_p.send, a;
             for (i = 0; i < m; i++)
@@ -2789,9 +2789,9 @@ void frasil_render(int32_t *lr, uint32_t n, float gain)
             }
 #endif
         prof(FR_PROF_MIX);
-        wd = 1.0f;                       /* CONDUCTOR: the dry whole, the delay's return at its LEVEL (the reverb's
-                                          * equal-power SPACE before) */
-        ww = 0.9f * P.mx_cloud;
+        wd = 1.0f;                       /* CONDUCTOR: the dry whole, the reverb's return at its LEVEL (FRASIL's
+                                          * equal-power SPACE before: its 1.2 at full wet kept) */
+        ww = 1.2f * P.mx_cloud;
         dg = (gain - gain_now) * (1.0f / (float)m);
         /* PUMP: the beat's phase, following the main loop's (a nudge, or a jump when far) */
         if (pump_seen != pump_seq) {

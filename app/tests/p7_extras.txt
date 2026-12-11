@@ -1,0 +1,164 @@
+# Review 1, step 5: the help cards (OCT+ held), ANCHOR (OCT- and OCT+ together), SWELL (ENV held), SAVE held with a
+# key (that scene loaded), NOTES OUT (MIDI II: the voices' notes out over USB)
+#   app/build/host/conductor_host app/tests/p7_extras.txt OUTDIR
+wait 600
+# the help card: OCT+ held, gone when let go
+expect page 0
+press OCT+
+wait 400
+expect help 1
+shot p7_help_home.png
+release OCT+
+wait 50
+expect help 0
+expect page 0
+# ANCHOR on DRONE (CHOIR 66): set, turned away, back over 8 s
+tap EDIT
+wait 100
+expect page 4
+expect kv0 66
+press OCT-
+press OCT+
+wait 50
+release OCT+
+release OCT-
+wait 50
+expect anchor 1
+expect msg:ANCHOR_SET 1
+expect help 0
+turn K1 -20
+wait 50
+expect kv0 46
+press OCT-
+press OCT+
+wait 50
+release OCT-
+release OCT+
+wait 50
+expect anchor 0
+expect kv0 66
+expect morph >90
+wait 8500
+expect morph 0
+# set again, turned, both held a second: back at once
+press OCT-
+press OCT+
+wait 50
+release OCT-
+release OCT+
+wait 50
+expect anchor 1
+turn K1 -10
+wait 50
+press OCT-
+press OCT+
+wait 1200
+expect anchor 0
+expect kv0 66
+expect morph 0
+expect msg:AT_ONCE 1
+release OCT+
+release OCT-
+wait 400
+expect help 0
+# SWELL: ENV held swells, no page change; ENV tapped: its page
+shot p7_help_edit_pre.png
+press ENV
+wait 500
+expect swell 1
+expect msg:SWELL 1
+expect page 4
+release ENV
+wait 50
+expect swell 0
+expect page 4
+tap ENV
+wait 100
+expect page 27
+# help cards of a few long pages
+tap ARP
+wait 100
+turn SELECT 1
+wait 100
+expect page 32
+press OCT+
+wait 400
+shot p7_help_arp.png
+release OCT+
+wait 50
+turn SELECT 3
+wait 50
+tap SEQ
+wait 100
+expect page 48
+press OCT+
+wait 400
+shot p7_help_drumseq.png
+release OCT+
+wait 50
+# SAVE with a key: scene 1 saved, scene 4 chosen, SAVE held and key 1: scene 1 loaded, still on SCENES
+tap SAVE
+wait 100
+expect page 71
+turn K3 1
+wait 100
+expect scused 1
+turn K1 3
+wait 50
+expect scsel 3
+press OCT+
+wait 400
+shot p7_help_scenes.png
+release OCT+
+wait 50
+press SAVE
+wait 50
+key 0 down
+wait 30
+key 0 up
+wait 50
+release SAVE
+wait 100
+expect scene 0
+expect scsel 0
+expect page 71
+# SAVE with an empty scene's key: said so
+press SAVE
+wait 50
+key 5 down
+wait 30
+key 5 up
+wait 50
+release SAVE
+wait 100
+expect msg:IS_EMPTY 1
+# NOTES OUT: off, no drum notes out; on (MIDI II), the kick on channel 10 (GM 36)
+out
+tap PLAY
+wait 1200
+expect_no_out USB 99 24 64
+tap PLAY
+wait 200
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+tap GLO
+wait 100
+expect page 74
+turn K3 1
+wait 50
+expect nout 1
+shot p7_midi2.png
+out
+tap PLAY
+wait 1200
+expect_out USB 99 24 64
+tap PLAY
+wait 200
+turn K3 -1
+wait 50
+expect nout 0

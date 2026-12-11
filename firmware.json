@@ -4,8 +4,8 @@
   "name": "CONDUCTOR",
   "author": "Kolbjørn Lyslo",
   "license": "MPL-2.0",
-  "tagline": "a chord conductor for the FM-1: drones, arpeggio, bass and melody following one playlist",
-  "description": "Drones, GLINT and bass, conducted: a playlist of chords (each its own length) in up to four sections, the drones gliding into each chord, GLINT arpeggiating it, and the bass playing steps that follow it.",
+  "tagline": "a chord conductor for the FM-1: drones, arpeggio, bass, melody and drums following one playlist",
+  "description": "Drones, arpeggio, bass, melody and drums, conducted: a playlist of chords in up to four sections.",
   "tags": ["synth", "ambient", "chords"],
   "source": "https://github.com/Radio32/ConductingFM-1",
   "screenshot": "docs/img/screen-play.png",
@@ -14,5 +14,5 @@
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader", "screen-mirror", "backup"]
   },
-  "credits": "A fork of FRASIL by Styves Goupil (MPL-2.0). The conductor after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
+  "credits": "The audio engine from FRASIL by Styves Goupil (MPL-2.0). The conductor after Radio32 Conducting-Performer (MIT). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments)."
 }

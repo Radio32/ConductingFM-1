@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MPL-2.0
-# Copyright (C) 2026 Kolbjørn Lyslo
+# SPDX-License-Identifier: MIT
+# Copyright 2026 Kolbjørn Lyslo
 """CONDUCTOR's logo for the screen, drawn plainly: the PNG cropped to its drawing, scaled to WIDTH pixels and
 written as 4-bit intensities (0 the background, 15 the brightest), two to a byte, in gen_logo.py's header format.
 
-Unlike gen_logo.py (FRASIL's), no median filter and no two tones: thin lines (ASCII art) stay as drawn. A drawing
+No median filter and no two tones: thin lines (ASCII art) stay as drawn. A drawing
 dark on a light background (its border's average over half) is inverted first, so either way round works.
 
   gen_logo_plain.py LOGO.png OUT.h [WIDTH [NAME]]      (NAME: the macros' and the array's, LOGO by default)

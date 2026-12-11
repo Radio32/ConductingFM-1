@@ -1,0 +1,691 @@
+# Phase 2: every page of every button for every track, its number checked, a screenshot of each page once
+#   app/build/host/conductor_host app/tests/p2_tour.txt OUTDIR
+wait 600
+tap PLAY
+wait 1500
+tap FX
+wait 150
+tap HOME
+wait 150
+expect page 0
+shot tour_00.png
+tap HOME
+wait 150
+expect page 1
+shot tour_01.png
+tap HOME
+wait 150
+expect page 2
+shot tour_02.png
+tap HOME
+wait 150
+expect page 3
+shot tour_03.png
+tap EDIT
+wait 150
+expect page 4
+shot tour_04.png
+tap EDIT
+wait 150
+expect page 5
+shot tour_05.png
+tap EDIT
+wait 150
+expect page 6
+shot tour_06.png
+tap EDIT
+wait 150
+expect page 7
+shot tour_07.png
+tap EDIT
+wait 150
+expect page 8
+shot tour_08.png
+tap EDIT
+wait 150
+expect page 9
+shot tour_09.png
+tap EDIT
+wait 150
+expect page 10
+shot tour_10.png
+tap EDIT
+wait 150
+expect page 11
+shot tour_11.png
+tap EDIT
+wait 150
+expect page 12
+shot tour_12.png
+tap EDIT
+wait 150
+expect page 13
+shot tour_13.png
+tap ENV
+wait 150
+expect page 27
+shot tour_27.png
+tap ARP
+wait 150
+expect page -1
+tap SEQ
+wait 150
+expect page -1
+tap LFO
+wait 150
+expect page 50
+shot tour_50.png
+tap LFO
+wait 150
+expect page 51
+shot tour_51.png
+tap LFO
+wait 150
+expect page 52
+shot tour_52.png
+tap LFO
+wait 150
+expect page 53
+shot tour_53.png
+tap LFO
+wait 150
+expect page 54
+shot tour_54.png
+tap LFO
+wait 150
+expect page 55
+shot tour_55.png
+tap SEL
+wait 150
+expect page 56
+shot tour_56.png
+tap SEL
+wait 150
+expect page 57
+shot tour_57.png
+tap FX
+wait 150
+expect page 58
+shot tour_58.png
+tap FX
+wait 150
+expect page 59
+shot tour_59.png
+tap FX
+wait 150
+expect page 60
+shot tour_60.png
+tap FX
+wait 150
+expect page 61
+shot tour_61.png
+tap FX
+wait 150
+expect page 62
+shot tour_62.png
+tap FX
+wait 150
+expect page 63
+shot tour_63.png
+tap FX
+wait 150
+expect page 64
+shot tour_64.png
+tap GLO
+wait 150
+expect page 65
+shot tour_65.png
+tap GLO
+wait 150
+expect page 66
+shot tour_66.png
+tap GLO
+wait 150
+expect page 67
+shot tour_67.png
+tap GLO
+wait 150
+expect page 68
+shot tour_68.png
+tap GLO
+wait 150
+expect page 69
+shot tour_69.png
+tap GLO
+wait 150
+expect page 70
+shot tour_70.png
+tap GLO
+wait 150
+expect page 73
+shot tour_73.png
+tap GLO
+wait 150
+expect page 74
+shot tour_74.png
+tap GLO
+wait 150
+expect page 75
+shot tour_75.png
+tap SAVE
+wait 150
+expect page 71
+shot tour_71.png
+tap SAVE
+wait 150
+expect page 72
+shot tour_72.png
+turn SELECT 1
+wait 150
+tap HOME
+wait 150
+expect page 0
+tap HOME
+wait 150
+expect page 1
+tap HOME
+wait 150
+expect page 2
+tap HOME
+wait 150
+expect page 3
+tap EDIT
+wait 150
+expect page 14
+shot tour_14.png
+tap EDIT
+wait 150
+expect page 15
+shot tour_15.png
+tap EDIT
+wait 150
+expect page 16
+shot tour_16.png
+tap EDIT
+wait 150
+expect page 17
+shot tour_17.png
+tap ENV
+wait 150
+expect page 28
+shot tour_28.png
+tap ARP
+wait 150
+expect page 32
+shot tour_32.png
+tap ARP
+wait 150
+expect page 33
+shot tour_33.png
+tap ARP
+wait 150
+expect page 34
+shot tour_34.png
+tap SEQ
+wait 150
+expect page 39
+shot tour_39.png
+tap SEQ
+wait 150
+expect page 40
+shot tour_40.png
+tap SEQ
+wait 150
+expect page 41
+shot tour_41.png
+tap LFO
+wait 150
+expect page 50
+tap LFO
+wait 150
+expect page 51
+tap LFO
+wait 150
+expect page 52
+tap LFO
+wait 150
+expect page 53
+tap LFO
+wait 150
+expect page 54
+tap LFO
+wait 150
+expect page 55
+tap SEL
+wait 150
+expect page 56
+tap SEL
+wait 150
+expect page 57
+tap FX
+wait 150
+expect page 58
+tap FX
+wait 150
+expect page 59
+tap FX
+wait 150
+expect page 60
+tap FX
+wait 150
+expect page 61
+tap FX
+wait 150
+expect page 62
+tap FX
+wait 150
+expect page 63
+tap FX
+wait 150
+expect page 64
+tap GLO
+wait 150
+expect page 65
+tap GLO
+wait 150
+expect page 66
+tap GLO
+wait 150
+expect page 67
+tap GLO
+wait 150
+expect page 68
+tap GLO
+wait 150
+expect page 69
+tap GLO
+wait 150
+expect page 70
+tap GLO
+wait 150
+expect page 73
+tap GLO
+wait 150
+expect page 74
+tap GLO
+wait 150
+expect page 75
+tap SAVE
+wait 150
+expect page 71
+tap SAVE
+wait 150
+expect page 72
+turn SELECT 1
+wait 150
+tap HOME
+wait 150
+expect page 0
+tap HOME
+wait 150
+expect page 1
+tap HOME
+wait 150
+expect page 2
+tap HOME
+wait 150
+expect page 3
+tap EDIT
+wait 150
+expect page 18
+shot tour_18.png
+tap EDIT
+wait 150
+expect page 19
+shot tour_19.png
+tap EDIT
+wait 150
+expect page 20
+shot tour_20.png
+tap EDIT
+wait 150
+expect page 21
+shot tour_21.png
+tap ENV
+wait 150
+expect page 29
+shot tour_29.png
+tap ENV
+wait 150
+expect page 30
+shot tour_30.png
+tap ARP
+wait 150
+expect page 35
+shot tour_35.png
+tap ARP
+wait 150
+expect page 36
+shot tour_36.png
+tap SEQ
+wait 150
+expect page 42
+shot tour_42.png
+tap SEQ
+wait 150
+expect page 43
+shot tour_43.png
+tap SEQ
+wait 150
+expect page 44
+shot tour_44.png
+tap LFO
+wait 150
+expect page 50
+tap LFO
+wait 150
+expect page 51
+tap LFO
+wait 150
+expect page 52
+tap LFO
+wait 150
+expect page 53
+tap LFO
+wait 150
+expect page 54
+tap LFO
+wait 150
+expect page 55
+tap SEL
+wait 150
+expect page 56
+tap SEL
+wait 150
+expect page 57
+tap FX
+wait 150
+expect page 58
+tap FX
+wait 150
+expect page 59
+tap FX
+wait 150
+expect page 60
+tap FX
+wait 150
+expect page 61
+tap FX
+wait 150
+expect page 62
+tap FX
+wait 150
+expect page 63
+tap FX
+wait 150
+expect page 64
+tap GLO
+wait 150
+expect page 65
+tap GLO
+wait 150
+expect page 66
+tap GLO
+wait 150
+expect page 67
+tap GLO
+wait 150
+expect page 68
+tap GLO
+wait 150
+expect page 69
+tap GLO
+wait 150
+expect page 70
+tap GLO
+wait 150
+expect page 73
+tap GLO
+wait 150
+expect page 74
+tap GLO
+wait 150
+expect page 75
+tap SAVE
+wait 150
+expect page 71
+tap SAVE
+wait 150
+expect page 72
+turn SELECT 1
+wait 150
+tap HOME
+wait 150
+expect page 0
+tap HOME
+wait 150
+expect page 1
+tap HOME
+wait 150
+expect page 2
+tap HOME
+wait 150
+expect page 3
+tap EDIT
+wait 150
+expect page 22
+shot tour_22.png
+tap ENV
+wait 150
+expect page -1
+tap ARP
+wait 150
+expect page 37
+shot tour_37.png
+tap ARP
+wait 150
+expect page 38
+shot tour_38.png
+tap SEQ
+wait 150
+expect page 45
+shot tour_45.png
+tap SEQ
+wait 150
+expect page 46
+shot tour_46.png
+tap SEQ
+wait 150
+expect page 47
+shot tour_47.png
+tap LFO
+wait 150
+expect page 50
+tap LFO
+wait 150
+expect page 51
+tap LFO
+wait 150
+expect page 52
+tap LFO
+wait 150
+expect page 53
+tap LFO
+wait 150
+expect page 54
+tap LFO
+wait 150
+expect page 55
+tap SEL
+wait 150
+expect page 56
+tap SEL
+wait 150
+expect page 57
+tap FX
+wait 150
+expect page 58
+tap FX
+wait 150
+expect page 59
+tap FX
+wait 150
+expect page 60
+tap FX
+wait 150
+expect page 61
+tap FX
+wait 150
+expect page 62
+tap FX
+wait 150
+expect page 63
+tap FX
+wait 150
+expect page 64
+tap GLO
+wait 150
+expect page 65
+tap GLO
+wait 150
+expect page 66
+tap GLO
+wait 150
+expect page 67
+tap GLO
+wait 150
+expect page 68
+tap GLO
+wait 150
+expect page 69
+tap GLO
+wait 150
+expect page 70
+tap GLO
+wait 150
+expect page 73
+tap GLO
+wait 150
+expect page 74
+tap GLO
+wait 150
+expect page 75
+tap SAVE
+wait 150
+expect page 71
+tap SAVE
+wait 150
+expect page 72
+turn SELECT 1
+wait 150
+tap HOME
+wait 150
+expect page 0
+tap HOME
+wait 150
+expect page 1
+tap HOME
+wait 150
+expect page 2
+tap HOME
+wait 150
+expect page 3
+tap EDIT
+wait 150
+expect page 23
+shot tour_23.png
+tap EDIT
+wait 150
+expect page 24
+shot tour_24.png
+tap EDIT
+wait 150
+expect page 25
+shot tour_25.png
+tap EDIT
+wait 150
+expect page 26
+shot tour_26.png
+tap ENV
+wait 150
+expect page 31
+shot tour_31.png
+tap ARP
+wait 150
+expect page -1
+tap SEQ
+wait 150
+expect page 48
+shot tour_48.png
+tap SEQ
+wait 150
+expect page 49
+shot tour_49.png
+tap LFO
+wait 150
+expect page 50
+tap LFO
+wait 150
+expect page 51
+tap LFO
+wait 150
+expect page 52
+tap LFO
+wait 150
+expect page 53
+tap LFO
+wait 150
+expect page 54
+tap LFO
+wait 150
+expect page 55
+tap SEL
+wait 150
+expect page 56
+tap SEL
+wait 150
+expect page 57
+tap FX
+wait 150
+expect page 58
+tap FX
+wait 150
+expect page 59
+tap FX
+wait 150
+expect page 60
+tap FX
+wait 150
+expect page 61
+tap FX
+wait 150
+expect page 62
+tap FX
+wait 150
+expect page 63
+tap FX
+wait 150
+expect page 64
+tap GLO
+wait 150
+expect page 65
+tap GLO
+wait 150
+expect page 66
+tap GLO
+wait 150
+expect page 67
+tap GLO
+wait 150
+expect page 68
+tap GLO
+wait 150
+expect page 69
+tap GLO
+wait 150
+expect page 70
+tap GLO
+wait 150
+expect page 73
+tap GLO
+wait 150
+expect page 74
+tap GLO
+wait 150
+expect page 75
+tap SAVE
+wait 150
+expect page 71
+tap SAVE
+wait 150
+expect page 72

@@ -1,0 +1,131 @@
+# Review 1, step 3: SYNTH (the ARP voice renamed) plays its own pattern with ARP's MODE OFF, edited and loaded on SEQ;
+# DRUM SEQ edited x0x on the keys (the lowest 16 the steps of K1's voice, OCT- held an accent, the next 8 the voice)
+#   app/build/host/conductor_host app/tests/p6_seq.txt OUTDIR
+wait 600
+tap PLAY
+wait 1500
+# SYNTH: the arpeggio playing, its pattern not
+turn SELECT 1
+wait 50
+expect msg:SYNTH 1
+tap ARP
+wait 100
+expect page 32
+expect t1seq 0
+expect seqnotes 0
+expect arps >0
+# MODE below the first: OFF, the pattern plays instead
+turn K1 -12
+wait 50
+expect t1seq 1
+shot p6_arp_off.png
+wait 2000
+expect seqnotes >3
+# SYNTH SEQ: its switch the same (OFF: the arpeggio back, ON again)
+tap SEQ
+wait 100
+expect page 39
+shot p6_synth_seq.png
+turn K1 -1
+wait 50
+expect t1seq 0
+turn K1 1
+wait 50
+expect t1seq 1
+# SYNTH SEQ II: step 1 to a REST
+tap SEQ
+wait 100
+expect page 40
+turn K2 -40
+wait 50
+expect sgate0 0
+# SYNTH LIBRARY: a melody loaded into it turns its pattern on (the arpeggio off)
+tap ARP
+wait 100
+turn K1 1
+wait 50
+expect t1seq 0
+tap SEQ
+tap SEQ
+tap SEQ
+wait 100
+expect page 41
+turn K1 1
+wait 50
+turn K2 1
+wait 100
+expect msg:LOADED 1
+expect t1seq 1
+shot p6_synth_lib.png
+# the arpeggio back from ARP's MODE: up from OFF
+tap ARP
+wait 100
+turn K1 1
+wait 50
+expect t1seq 0
+# PRESET with the arpeggio on: the progressions, as before; with the pattern on, the melodies
+turn PRESET 1
+wait 100
+expect msg:PROGRESSION 1
+tap SEQ
+wait 100
+turn K1 1
+wait 50
+turn PRESET 1
+wait 100
+expect msg:SYNTH_PATTERN 1
+# DRUMS: DRUM SEQ's keys (BD's Soul Groove: steps 1, 7, 11 = 0x441)
+turn SELECT 3
+wait 50
+expect page 48
+expect dv 0
+expect dgate0 1089
+key 1 down
+wait 30
+key 1 up
+wait 50
+expect dgate0 1091
+key 0 down
+wait 30
+key 0 up
+wait 50
+expect dgate0 1090
+press OCT-
+wait 30
+key 2 down
+wait 30
+key 2 up
+release OCT-
+wait 50
+expect dgate0 1094
+expect dacc0 4
+key 2 down
+wait 30
+key 2 up
+wait 50
+expect dgate0 1090
+expect dacc0 0
+# the voice by a key past the steps (TOM), or by K1
+key 22 down
+wait 30
+key 22 up
+wait 50
+expect dv 6
+expect msg:TOM 1
+key 3 down
+wait 30
+key 3 up
+wait 50
+expect dgate6 8
+turn K1 -6
+wait 50
+expect dv 0
+shot p6_drum_seq.png
+# other DRUMS pages: the keys play the voices, as before
+tap EDIT
+wait 100
+key 0 down
+wait 30
+key 0 up
+wait 50
+expect dgate0 1090

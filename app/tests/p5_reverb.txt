@@ -1,0 +1,30 @@
+# Phase 5: the hall reverb (the engine's NUAGE) in the delay's place: its return heard while playing; FREEZE holds
+# its tail after a stop; its settings on FX's pages.
+#   app/build/host/conductor_host app/tests/p5_reverb.txt OUTDIR
+wait 600
+tap PLAY
+wait 4000
+expect play 1
+expect meter3on 1
+# FX: REVERB first, its DECAY shown as a time; FREEZE on (K4)
+tap FX
+wait 50
+expect kv0 75
+expect kv1 86
+turn K4 1
+wait 100
+expect kv3 1
+shot p5_reverb.png
+tap FX
+wait 50
+expect kv0 75
+shot p5_reverb2.png
+tap FX
+wait 50
+expect kv1 0
+shot p5_shimmer.png
+# stopped: the frozen tail still sounds long after
+tap PLAY
+wait 12000
+expect play 0
+expect meter3on 1

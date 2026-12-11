@@ -4,7 +4,7 @@
  *   - a playlist of 16 chord SLOTS (root, type, voicing, LENGTH in 1/16 steps: 1/16 .. 16 bars, 0 = off);
  *   - 4 SECTIONS (A..D), each a run of slots, cued live at the end of the section playing;
  *   - a SONG: up to 16 entries (section, repeats; 0 repeats = hold until another is cued);
- *   - three follower tracks: T1 ARP (the chord's tones, arpeggiated by the voice's own arpeggiator), T2 BASS and
+ *   - three follower tracks: T1 SYNTH (the chord's tones arpeggiated, or its own pattern: t1_seq), T2 BASS and
  *     T3 MELODY (16-step patterns read through a FOLLOW mode), with DENSITY and MAGNET.
  * The PAD (the conductor's own voice) gets every chord as notes, to voice and glide as it likes.
  * Time comes in milliseconds (cn_tick_ms); everything else comes out through the callbacks. */
@@ -105,6 +105,7 @@ typedef struct {
     int8_t colour;          /* -1 TRIADS, 0 AS WRITTEN, 1 SEVENTHS, 2 NINTHS (hm_colourise, the first slot home) */
     uint8_t degree;         /* 0 AUTO (each chord's own scale), 1 .. 7: heard as that degree, its mode's scale */
     uint8_t jump;           /* 0 .. 100 %: the chance the next chord is another of the section's instead */
+    uint8_t t1_seq;         /* 1: T1 plays its own 16-step pattern (as T2, T3 do), the arpeggiator off */
 } cn_project_t;
 
 /* the chord as it plays, handed to the pad and the arp */

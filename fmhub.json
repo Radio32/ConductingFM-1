@@ -1,3 +1,10 @@
 {
+  "displayname": "Conducting FM-1",
+  "author": "Kolbjørn Lyslo",
+  "what": "A chord conductor: write a progression and a drone, a synth (arpeggio or its own pattern), a bass, a MIDI melody and a drum machine all follow it. Scenes, help cards on every page, ANCHOR and SWELL for playing live.",
+  "kinds": ["chords", "synth"],
+  "devices": ["m-vave-fm-1"],
+  "image": "docs/img/screen-play.png",
+  "color": "#4E9DC5",
   "verify": "hub-f3bbe285"
 }
